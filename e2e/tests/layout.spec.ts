@@ -28,6 +28,41 @@ test.describe('Aufgabenplaner – Seitenränder', () => {
   });
 });
 
+test.describe('Startseite – Abstände', () => {
+  test.use({ storageState: AUTH.admin, viewport: { width: 1440, height: 900 } });
+
+  // Gemessen wird das Layout (offsetTop), nicht die Bildschirmposition: Karten schweben beim Einblenden 20 px tiefer
+  // (`data-reveal`) – der Abstand sähe dann je nach Scrollstand richtig aus und wäre es nicht.
+  for (const look of ['classic', 'paper', 'frost']) {
+    test(`„Erste Schritte“ hat zu den Karten darunter denselben Abstand wie zu den Schnellaktionen darüber (${look})`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('knowstead.appearance', value), look);
+      await page.goto('/');
+      await ready(page);
+      await settled(page);
+      await expect(page.locator('.onboarding-card'), 'die Einstiegsliste ist für Konten ohne erledigte Schritte sichtbar').toBeVisible();
+      const layout = await page.evaluate(() => {
+        const top = (el: Element | null) => {
+          let y = 0;
+          for (let e = el as HTMLElement | null; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+          return y;
+        };
+        const bottom = (el: Element | null) => top(el) + (el as HTMLElement).offsetHeight;
+        const checklist = document.querySelector('.onboarding-card');
+        const columns = [...document.querySelectorAll('.dashboard-grid > div')];
+        const firstCards = columns.map((c) => c.querySelector('.card'));
+        return {
+          above: top(checklist) - bottom(document.querySelector('.quick-actions')),
+          below: top(firstCards[0]) - bottom(checklist),
+          sideBySide: columns.length > 1 && top(firstCards[1]) - top(firstCards[0]),
+        };
+      });
+      expect(layout.below, 'Abstand zu „Zuletzt besucht“ und „Favoriten“').toBeGreaterThanOrEqual(16);
+      expect(Math.abs(layout.below - layout.above), `Abstand oben ${layout.above} px, unten ${layout.below} px`).toBeLessThanOrEqual(2);
+      expect(layout.sideBySide, 'beide Spalten beginnen auf gleicher Höhe').toBe(0);
+    });
+  }
+});
+
 test.describe('Handy – Kopfzeile und Seitenleiste', () => {
   test.use({ storageState: AUTH.admin, viewport: { width: 400, height: 800 } });
 

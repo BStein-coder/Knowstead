@@ -536,6 +536,8 @@ h3,
     var(--bg-elevated);
   box-shadow: var(--shadow-sm);
   padding: 1rem 1.1rem;
+  /* Wie Hero und Schnellaktionen darüber: Abstand zu den Karten darunter (Zuletzt besucht, Favoriten …) */
+  margin-bottom: 1.25rem;
 }
 
 .onboarding-tasks {

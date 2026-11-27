@@ -9,6 +9,17 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- **Startseite: Abstand unter „Erste Schritte“**: Die Karte mit der Einstiegsliste saß ohne Abstand direkt über
+  „Zuletzt besucht“ und „Favoriten“ (Hero und Schnellaktionen darüber haben ihn). Der Fehler fiel nur auf, wo die
+  Karten schon eingeblendet waren – sie schweben beim Einblenden 20 px tiefer und täuschten einen Abstand vor, etwa im
+  Aussehen „Klassisch“ am Seitenanfang; in „Papier“ und „Frost“ stand die Karte durchgehend am Rand. Jetzt hat die
+  Karte denselben Abstand nach unten wie darüber. Neue Prüfung (`layout.spec.ts`), die das Layout misst statt der
+  Bildschirmposition, in allen drei Aussehen.
+
 ## [2.2.9] – 2026-11-27
 
 Ein Baustein „Stand der Seite“, der das Datum selbst pflegt, und eine Anmeldebremse, die nicht mehr das Konto sperrt,
