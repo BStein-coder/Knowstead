@@ -4,15 +4,27 @@
  *
  * @returns {Array<[string, string, Record<string, string> | null | undefined, ((page: import('playwright').Page) => Promise<void>) | undefined]>}
  */
-export function views({ pageId, boardId }) {
+export function views({ pageId, boardId, userId }) {
   const plan = `/s/TEAM/tasks?board=${boardId}`;
   const click = (selector) => async (page) => {
     await page.locator(selector).first().click();
     await page.waitForTimeout(500);
   };
+  const boardTab = (name) => async (page) => {
+    await page.getByRole('button', { name: 'Edit plan' }).click();
+    await page.getByRole('tab', { name }).click();
+    await page.waitForTimeout(700);
+  };
   return [
     ['home', '/'],
     ['projects', '/projects'],
+    ['workload', '/workload'],
+    ['workload-detail', '/workload', null, click('.workload-name')],
+    ['admin-inspect', `/admin/access?tab=inspect&user=${userId}`],
+    ['plan-project', plan, { 'knowstead.tasks.view': 'board' }, boardTab('Project')],
+    ['plan-roles', plan, { 'knowstead.tasks.view': 'board' }, boardTab('Roles')],
+    ['admin-planning', '/admin/planning'],
+    ['admin-roles', '/admin/access'],
     ['calendar', '/calendar'],
     [
       'calendar-all',

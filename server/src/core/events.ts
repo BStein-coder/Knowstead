@@ -50,6 +50,10 @@ export const EVENT_TYPES: Record<string, { category: EventCategory; label: strin
 
   'task.board_created': { category: 'content', label: 'Plan angelegt' },
   'task.board_deleted': { category: 'content', label: 'Plan gelöscht' },
+  'task.board_roles_changed': { category: 'security', label: 'Projektrollen geändert' },
+  'planner.location_changed': { category: 'admin', label: 'Standort angelegt, geändert oder gelöscht' },
+  'planner.capacity_changed': { category: 'admin', label: 'Wochenstunden geändert' },
+  'user.access_viewed': { category: 'security', label: 'Rechte und sichtbare Aufgaben einer Person eingesehen' },
   'task.created': { category: 'content', label: 'Aufgabe angelegt' },
   'task.updated': { category: 'content', label: 'Aufgabe geändert' },
   'task.completed': { category: 'content', label: 'Aufgabe erledigt' },

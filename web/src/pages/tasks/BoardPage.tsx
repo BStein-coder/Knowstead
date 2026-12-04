@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CalendarPlus, Columns3, FileDown, GanttChart, KanbanSquare, List, ListTodo, Plus, Settings2, Trash2, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Columns3, FileDown, Flag, GanttChart, KanbanSquare, List, ListTodo, Plus, Settings2, Target, UserCheck, X } from 'lucide-react';
 import { api, download } from '../../api/client';
-import type { Board, Bucket, Task } from '../../api/types';
+import type { Board, Risk, Task } from '../../api/types';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../i18n';
+import { localDay } from '../../lib/utils';
 import { useToast } from '../../lib/toast';
-import { useDialogs } from '../../lib/dialogs';
 import { useFlash, useFlip } from '../../lib/flip';
 import { useCountUp } from '../../lib/motion';
-import { Avatar, Badge, Button, EmptyState, ErrorView, Field, IconButton, Input, Loading, Modal, PageHeader, Select, Switch, Tabs, Textarea, cx } from '../../components/ui';
-import { BulkBar, DueBadge, PriorityBadge, TaskCard, TaskDialog } from './TaskComponents';
+import { Avatar, AvatarStack, Badge, Button, EmptyState, ErrorView, IconButton, Input, Loading, PageHeader, Select, Tabs, cx } from '../../components/ui';
+import { BulkBar, DueBadge, PriorityBadge, TaskCard, TaskDialog, TaskPeople, formatDue } from './TaskComponents';
+import { BoardDialog } from './BoardDialog';
+import { LocationBadge, RiskBadge, TeamBadge } from './PlannerFields';
 import { TaskTimeline } from './TaskTimeline';
 import { TaskCalendar, ymd } from './TaskCalendar';
 import { CalendarDialog } from './CalendarDialog';
@@ -119,6 +121,9 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
   });
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [teamFilter, setTeamFilter] = useState(0);
+  const [locationFilter, setLocationFilter] = useState(0);
+  const [riskFilter, setRiskFilter] = useState<Risk>('');
   const [openTask, setOpenTask] = useState<Task | null>(null);
   const [newIn, setNewIn] = useState<string | null>(null);
   const [quickTitle, setQuickTitle] = useState('');
@@ -194,10 +199,12 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
   });
 
   const tasks = useMemo(() => {
-    const all = data?.tasks ?? [];
+    const all = (data?.tasks ?? []).filter(
+      (x) => (!teamFilter || x.team?.id === teamFilter) && (!locationFilter || x.locations.some((l) => l.id === locationFilter)) && (!riskFilter || x.risk === riskFilter),
+    );
     switch (filter) {
       case 'mine':
-        return all.filter((x) => x.assignee?.id === currentUserId);
+        return all.filter((x) => x.assignee?.id === currentUserId || x.members.some((m) => m.id === currentUserId));
       case 'overdue':
         return all.filter((x) => x.overdue);
       case 'open':
@@ -205,7 +212,7 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
       default:
         return all;
     }
-  }, [data, filter, currentUserId]);
+  }, [data, filter, currentUserId, teamFilter, locationFilter, riskFilter]);
 
   const columnsRef = useRef<HTMLDivElement>(null);
   useFlip(columnsRef, [tasks, view]);
@@ -218,6 +225,13 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorView error={error} />;
   const { board } = data;
+  // Auswahlfelder erscheinen nur, wenn der Plan die Angabe überhaupt verwendet
+  const named = (list: { id: number; name: string }[]) => [...new Map(list.map((x) => [x.id, x])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  const usedTeams = named(data.tasks.flatMap((x) => (x.team ? [x.team] : [])));
+  const usedLocations = named(data.tasks.flatMap((x) => x.locations));
+  const usedRisk = data.tasks.some((x) => x.risk);
+  const showTeam = usedTeams.length > 0;
+  const showLocation = usedLocations.length > 0;
   const doneShare = board.counts.total ? Math.round((board.counts.done / board.counts.total) * 100) : 0;
 
   return (
@@ -234,6 +248,36 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
           </span>
         </div>
         <span className="spacer" />
+        {showTeam && (
+          <Select value={String(teamFilter)} onChange={(e) => setTeamFilter(Number(e.target.value))} aria-label={t('planning.filterTeam')} className="board-filter">
+            <option value="0">{t('planning.allTeams')}</option>
+            {usedTeams.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </Select>
+        )}
+        {showLocation && (
+          <Select value={String(locationFilter)} onChange={(e) => setLocationFilter(Number(e.target.value))} aria-label={t('planning.filterLocation')} className="board-filter">
+            <option value="0">{t('planning.allLocations')}</option>
+            {usedLocations.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </Select>
+        )}
+        {usedRisk && (
+          <Select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value as Risk)} aria-label={t('planning.filterRisk')} className="board-filter">
+            <option value="">{t('planning.allRisks')}</option>
+            {(['high', 'medium', 'low'] as const).map((level) => (
+              <option key={level} value={level}>
+                {t(`planning.risks.${level}`)}
+              </option>
+            ))}
+          </Select>
+        )}
         <Tabs
           value={filter}
           onChange={setFilter}
@@ -252,8 +296,10 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
         </div>
         <IconButton icon={CalendarPlus} label={t('tasks.calendarTitle')} onClick={() => setCalendarOpen(true)} />
         <IconButton icon={FileDown} label={t('tasks.exportCsv')} onClick={() => download(`/api/v1/boards/${board.id}/export.csv`)} />
-        {board.canEdit && <IconButton icon={Settings2} label={t('tasks.editBoard')} onClick={() => setEditBoard(true)} />}
+        {(board.canManage || board.canAssign) && <IconButton icon={Settings2} label={t('tasks.editBoard')} onClick={() => setEditBoard(true)} />}
       </div>
+
+      <ProjectFacts board={board} tasks={data.tasks} />
 
       {selected.length > 0 && (
         <BulkBar
@@ -271,7 +317,7 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
         {view === 'timeline' ? (
           <TaskTimeline board={board} tasks={tasks} onOpen={setOpenTask} />
         ) : view === 'calendar' ? (
-          <TaskCalendar tasks={tasks} onOpen={setOpenTask} onToggle={board.canEdit ? (task) => complete.mutate(task) : undefined} />
+          <TaskCalendar tasks={tasks} onOpen={setOpenTask} onToggle={(task) => complete.mutate(task)} />
         ) : view === 'board' ? (
           <div className="board-columns" ref={columnsRef}>
             {board.buckets.map((bucket) => {
@@ -281,7 +327,8 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                   key={bucket.id}
                   className={cx('board-column', dropTarget === bucket.id && 'drop')}
                   onDragOver={(e) => {
-                    if (!board.canEdit || dragId.current === null) return;
+                    // Gezogen wird nur, was man verschieben darf (siehe `draggable`)
+                    if (dragId.current === null) return;
                     e.preventDefault();
                     setDropTarget(bucket.id);
                     // Einfügemarke: zwischen den Karten, wo die gezogene Karte landen würde
@@ -345,8 +392,8 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                         task={task}
                         index={intro ? index : 0}
                         dragging={dragVisual === task.id}
-                        onToggleDone={board.canEdit ? (done) => complete.mutate(done) : undefined}
-                        draggable={board.canEdit}
+                        onToggleDone={task.can.progress ? (done) => complete.mutate(done) : undefined}
+                        draggable={task.can.progress}
                         onDragStart={(e) => {
                           dragId.current = task.id;
                           window.requestAnimationFrame(() => setDragVisual(task.id));
@@ -362,7 +409,7 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                         }}
                         selected={selected.includes(task.id)}
                         onOpen={(multi) => {
-                          if (multi || selected.length) {
+                          if (board.canEdit && (multi || selected.length)) {
                             setSelected((current) => (current.includes(task.id) ? current.filter((id) => id !== task.id) : [...current, task.id]));
                             return;
                           }
@@ -384,8 +431,11 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                   <th>{t('tasks.task')}</th>
                   <th>{t('tasks.bucket')}</th>
                   <th>{t('tasks.assignee')}</th>
+                  {showTeam && <th>{t('planning.team')}</th>}
+                  {showLocation && <th>{t('planning.locations')}</th>}
                   <th>{t('tasks.due')}</th>
                   <th>{t('tasks.priority')}</th>
+                  {usedRisk && <th>{t('planning.risk')}</th>}
                   <th>{t('tasks.progress')}</th>
                 </tr>
               </thead>
@@ -395,20 +445,29 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                     <td className={cx(task.status === 'done' && 'strike')}>{task.title}</td>
                     <td className="small">{board.buckets.find((b) => b.id === task.bucket)?.name}</td>
                     <td>
-                      {task.assignee ? (
+                      {task.assignee && !task.members.length ? (
                         <span className="row gap-xs small">
                           <Avatar user={task.assignee} size={20} /> {task.assignee.displayName}
                         </span>
+                      ) : task.assignee || task.members.length ? (
+                        <TaskPeople task={task} size={20} />
                       ) : (
                         <span className="faint">—</span>
                       )}
                     </td>
+                    {showTeam && <td className="small">{task.team?.name ?? <span className="faint">—</span>}</td>}
+                    {showLocation && <td className="small">{task.locations.map((l) => l.name).join(', ') || <span className="faint">—</span>}</td>}
                     <td>
                       <DueBadge task={task} />
                     </td>
                     <td>
                       <PriorityBadge priority={task.priority} />
                     </td>
+                    {usedRisk && (
+                      <td>
+                        <RiskBadge risk={task.risk} note={task.riskNote} />
+                      </td>
+                    )}
                     <td style={{ minWidth: 90 }}>
                       <div className="task-progress">
                         <span style={{ width: `${task.status === 'done' ? 100 : task.progress}%` }} />
@@ -418,7 +477,7 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                 ))}
                 {!tasks.length && (
                   <tr>
-                    <td colSpan={6} className="muted">
+                    <td colSpan={6 + Number(showTeam) + Number(showLocation) + Number(usedRisk)} className="muted">
                       {t('tasks.noneFiltered')}
                     </td>
                   </tr>
@@ -443,6 +502,53 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
         />
       )}
     </>
+  );
+}
+
+/* ------------------------------ Projektangaben ------------------------------ */
+
+/** Was den Plan als Projekt beschreibt: Status, Zieltermin, Leitung, Team, Standorte, Risiko – und die eigene Rolle. */
+function ProjectFacts({ board, tasks }: { board: Board; tasks: Task[] }) {
+  const { t, locale } = useI18n();
+  const leads = [...board.leads.map((u) => u.displayName), ...board.leadTeams.map((x) => x.name)];
+  const open = tasks.filter((x) => x.status !== 'done');
+  const finished = board.status === 'done' || (tasks.length > 0 && !open.length);
+  const late = !!board.targetDate && !finished && board.targetDate < localDay();
+  const atRisk = !!board.targetDate && !finished && !late && open.some((x) => !!x.dueDate && x.dueDate > board.targetDate!);
+  const restricted = board.roleMode === 'roles';
+  if (!board.status && board.priority === 'normal' && !board.risk && !board.targetDate && !board.team && !board.locations.length && !leads.length && !board.myRole && !restricted) return null;
+  return (
+    <div className="project-facts" role="group" aria-label={t('planning.tabProject')}>
+      {board.status && <Badge color={board.status === 'done' ? 'green' : board.status === 'paused' ? 'yellow' : 'blue'}>{t(`planning.statuses.${board.status}`)}</Badge>}
+      {board.priority !== 'normal' && (
+        <Badge color={board.priority === 'urgent' ? 'red' : board.priority === 'high' ? 'yellow' : 'gray'}>
+          <Flag size={11} aria-hidden="true" /> {t(`tasks.priorities.${board.priority}`)}
+        </Badge>
+      )}
+      <RiskBadge risk={board.risk} note={board.riskNote} />
+      {board.targetDate && (
+        <Badge color={late ? 'red' : atRisk ? 'yellow' : 'gray'} title={late ? t('planning.targetLate') : atRisk ? t('planning.targetAtRisk') : undefined}>
+          <Target size={11} aria-hidden="true" /> {t('planning.targetDate')}: {formatDue(board.targetDate, locale)}
+          {(late || atRisk) && <span className="sr-only"> – {late ? t('planning.targetLate') : t('planning.targetAtRisk')}</span>}
+        </Badge>
+      )}
+      {leads.length > 0 && (
+        <span className="project-leads small" title={leads.join(', ')}>
+          <span className="muted">{t('planning.leads')}:</span>
+          {board.leads.length > 0 && <AvatarStack users={board.leads} max={3} size={20} />}
+          <span className="truncate">{leads.join(', ')}</span>
+        </span>
+      )}
+      <TeamBadge team={board.team} />
+      <LocationBadge locations={board.locations} />
+      <span className="spacer" />
+      {restricted && <Badge color="gray" title={t('planning.roleModeHelp.roles')}>{t('planning.roleModes.roles')}</Badge>}
+      {board.myRole && (
+        <Badge color="accent" title={t(`planning.roleHelp.${board.myRole}`)}>
+          <UserCheck size={11} aria-hidden="true" /> {t('planning.myRole', { role: t(`planning.roles.${board.myRole}`) })}
+        </Badge>
+      )}
+    </div>
   );
 }
 
@@ -520,106 +626,5 @@ function PlanStats({ tasks }: { tasks: Task[] }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/* ------------------------------ Plan anlegen/ändern ------------------------------ */
-
-function BoardDialog({ spaceKey, board, onClose, onSaved }: { spaceKey: string; board: Board | null; onClose: () => void; onSaved: (b: Board) => void }) {
-  const { t } = useI18n();
-  const toast = useToast();
-  const dialogs = useDialogs();
-  const qc = useQueryClient();
-  const [name, setName] = useState(board?.name ?? '');
-  const [description, setDescription] = useState(board?.description ?? '');
-  const [buckets, setBuckets] = useState<Bucket[]>(
-    board?.buckets ?? [
-      { id: 'todo', name: t('tasks.defaultBuckets.todo'), color: '#64748b' },
-      { id: 'doing', name: t('tasks.defaultBuckets.doing'), color: '#2563eb' },
-      { id: 'review', name: t('tasks.defaultBuckets.review'), color: '#a855f7' },
-      { id: 'done', name: t('tasks.defaultBuckets.done'), color: '#16a34a' },
-    ],
-  );
-  const [busy, setBusy] = useState(false);
-  const [autoSchedule, setAutoSchedule] = useState(board?.autoSchedule ?? true);
-
-  const save = async () => {
-    setBusy(true);
-    try {
-      const body = board ? { name, description, buckets, autoSchedule } : { name, description, buckets };
-      const saved = board
-        ? await api.patch<Board>(`/api/v1/boards/${board.id}`, body)
-        : await api.post<Board>(`/api/v1/spaces/${encodeURIComponent(spaceKey)}/boards`, body);
-      onSaved(saved);
-      onClose();
-    } catch (err) {
-      toast.error(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!board) return;
-    const ok = await dialogs.confirm({ title: t('tasks.deleteBoard'), message: t('tasks.deleteBoardText', { name: board.name }), danger: true, requireText: board.name });
-    if (!ok) return;
-    try {
-      await api.del(`/api/v1/boards/${board.id}`);
-      void qc.invalidateQueries({ queryKey: ['boards', spaceKey] });
-      onClose();
-    } catch (err) {
-      toast.error(err);
-    }
-  };
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={board ? t('tasks.editBoard') : t('tasks.newBoard')}
-      footer={
-        <>
-          {board && (
-            <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
-              {t('tasks.deleteBoard')}
-            </Button>
-          )}
-          <span className="spacer" />
-          <Button variant="ghost" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button variant="primary" loading={busy} disabled={!name.trim()} onClick={() => void save()}>
-            {t('common.save')}
-          </Button>
-        </>
-      }
-    >
-      <Field label={t('common.name')}>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('tasks.boardNamePlaceholder')} autoFocus />
-      </Field>
-      <Field label={t('common.description')}>
-        <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-      </Field>
-      <Field label={t('tasks.buckets')} help={t('tasks.bucketsHelp')}>
-        <ul className="bucket-editor">
-          {buckets.map((b, i) => (
-            <li key={i}>
-              <input
-                type="color"
-                value={b.color ?? '#64748b'}
-                onChange={(e) => setBuckets(buckets.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))}
-                aria-label={t('spaces.color')}
-              />
-              <Input value={b.name} onChange={(e) => setBuckets(buckets.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-              <IconButton icon={X} label={t('common.remove')} disabled={buckets.length <= 1} onClick={() => setBuckets(buckets.filter((_, j) => j !== i))} />
-            </li>
-          ))}
-        </ul>
-        <Button size="sm" icon={Plus} onClick={() => setBuckets([...buckets, { id: `b${Date.now().toString(36)}`, name: t('tasks.newBucket'), color: '#0891b2' }])} disabled={buckets.length >= 12}>
-          {t('tasks.addBucket')}
-        </Button>
-      </Field>
-      {board && <Switch checked={autoSchedule} onChange={setAutoSchedule} label={t('tasks.autoSchedule')} description={t('tasks.autoScheduleHelp')} />}
-    </Modal>
   );
 }

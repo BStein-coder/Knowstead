@@ -24,6 +24,8 @@ export interface UserRow {
   synced_at: string | null;
   /** gesetzt, solange eine Selbstregistrierung auf die Bestätigung der E-Mail-Adresse wartet */
   registration_pending_at: string | null;
+  /** Wochenstunden für die Auslastung; null = Vorgabe aus den Einstellungen */
+  weekly_hours: number | null;
 }
 
 export interface GroupRow {
@@ -38,6 +40,8 @@ export interface GroupRow {
   /** Zugeordnete AD-/LDAP-Sicherheitsgruppen, eine je Zeile */
   directory_groups: string;
   sync_enabled: number;
+  /** erscheint in Aufgaben und Auslastung als Team */
+  is_team: number;
 }
 
 export interface SpaceRow {

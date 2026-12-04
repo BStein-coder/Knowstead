@@ -226,6 +226,8 @@ export interface Settings {
   emailNotifications: boolean;
   /** Uhrzeit (Stunde, Serverzeit) für tägliche Zusammenfassungen */
   mailDigestHour: number;
+  /** Wochenstunden je Person für die Auslastung, solange nichts Eigenes eingetragen ist */
+  plannerWeeklyHours: number;
   smtp: SmtpSettings;
   directory: DirectorySettings;
   oidc: OidcSettings;
@@ -285,6 +287,7 @@ export const DEFAULT_SETTINGS: Settings = {
   backupIncludeUploads: true,
   emailNotifications: false,
   mailDigestHour: 7,
+  plannerWeeklyHours: 40,
   smtp: { host: '', port: 587, security: 'starttls', secure: false, user: '', password: '', from: '', replyTo: '', rejectUnauthorized: true },
   directory: {
     enabled: false,

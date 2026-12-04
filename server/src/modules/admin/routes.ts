@@ -12,6 +12,7 @@ import { syncHandbook } from '../../seed/index.ts';
 import { renderMail } from '../mail/templates.ts';
 import { localeOfPreferences, requestLocale, translator } from '../../core/i18n.ts';
 import { CHECKLIST_DISMISSED_KEY, setupChecklist } from '../system/checklist.ts';
+import { PROJECT_ROLE_CAPABILITIES, PROJECT_ROLE_LABELS, PROJECT_ROLES } from '../tasks/access.ts';
 
 const StrMap = Type.Record(Type.String(), Type.String());
 
@@ -43,6 +44,7 @@ export async function adminRoutes(app: App, s: Services): Promise<void> {
     return {
       globalPermissions: Object.fromEntries(Object.entries(GLOBAL_PERMISSIONS).map(([key, p]) => [key, { label: tr(p.label), description: tr(p.description) }])),
       spaceRoles: SPACE_ROLES.map((r) => ({ role: r, label: tr(ROLE_LABELS[r]), actions: Object.entries(SPACE_ACTIONS).filter(([, min]) => SPACE_ROLES.indexOf(min) <= SPACE_ROLES.indexOf(r)).map(([a]) => a) })),
+      projectRoles: PROJECT_ROLES.map((r) => ({ role: r, label: tr(PROJECT_ROLE_LABELS[r]), capabilities: PROJECT_ROLE_CAPABILITIES[r] })),
       events: Object.entries(EVENT_TYPES).map(([type, meta]) => ({ type, ...meta, label: tr(meta.label) })),
       tokenScopes: Object.fromEntries(Object.entries(TOKEN_SCOPES).map(([key, label]) => [key, tr(label)])),
     };
@@ -277,6 +279,8 @@ export async function adminRoutes(app: App, s: Services): Promise<void> {
     /** Zugeordnete AD-/LDAP-Sicherheitsgruppen (DN, CN oder sAMAccountName) */
     directoryGroups: Type.Optional(Type.Array(Type.String({ maxLength: 400 }))),
     syncEnabled: Type.Optional(Type.Boolean()),
+    /** erscheint in Aufgaben und Auslastung als Team */
+    isTeam: Type.Optional(Type.Boolean()),
   });
 
   app.post('/api/v1/admin/groups', { schema: { tags, summary: 'Gruppe anlegen', body: GroupBody } }, async (req) => {

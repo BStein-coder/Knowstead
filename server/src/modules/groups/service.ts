@@ -30,6 +30,8 @@ export interface GroupDto {
   /** Zugeordnete AD-/LDAP-Sicherheitsgruppen (eine je Zeile) */
   directoryGroups: string[];
   syncEnabled: boolean;
+  /** erscheint in Aufgaben und Auslastung als Team */
+  isTeam: boolean;
 }
 
 /** Interne Schlüssel, unter denen die IDs der Systemgruppen gespeichert sind. */
@@ -77,6 +79,7 @@ export class GroupService {
       createdAt: row.created_at,
       directoryGroups: splitDirectoryGroups(row.directory_groups),
       syncEnabled: !!row.sync_enabled,
+      isTeam: !!row.is_team,
     };
   }
 
@@ -128,7 +131,7 @@ export class GroupService {
   }
 
   create(
-    input: { name: string; description?: string; permissions?: string[]; isDefault?: boolean; directoryGroups?: string[]; syncEnabled?: boolean },
+    input: { name: string; description?: string; permissions?: string[]; isDefault?: boolean; directoryGroups?: string[]; syncEnabled?: boolean; isTeam?: boolean },
     auth: AuthContext,
   ): GroupDto {
     const name = input.name.trim();
@@ -138,8 +141,8 @@ export class GroupService {
     this.requireCovered(auth, perms);
     const now = nowIso();
     const res = this.s.db.run(
-      `INSERT INTO groups (id, name, description, permissions, is_default, created_at, updated_at, directory_groups, sync_enabled)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO groups (id, name, description, permissions, is_default, created_at, updated_at, directory_groups, sync_enabled, is_team)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       nextRowId(this.s.db, 'groups'),
       name,
       input.description ?? '',
@@ -149,6 +152,8 @@ export class GroupService {
       now,
       this.cleanDirectoryGroups(input.directoryGroups) ?? '',
       input.syncEnabled === false ? 0 : 1,
+      // Eigene Gruppen sind in der Regel Teams; die Standardgruppe (alle) ist keines
+      (input.isTeam ?? !input.isDefault) ? 1 : 0,
     );
     this.s.emit(auth, { type: 'group.created', target: { type: 'group', id: res.lastInsertRowid, label: name }, data: { permissions: perms } });
     return this.toDto(this.require(res.lastInsertRowid));
@@ -156,7 +161,7 @@ export class GroupService {
 
   update(
     id: number,
-    input: { name?: string; description?: string; permissions?: string[]; isDefault?: boolean; directoryGroups?: string[]; syncEnabled?: boolean },
+    input: { name?: string; description?: string; permissions?: string[]; isDefault?: boolean; directoryGroups?: string[]; syncEnabled?: boolean; isTeam?: boolean },
     auth: AuthContext,
   ): GroupDto {
     const row = this.require(id);
@@ -187,7 +192,7 @@ export class GroupService {
     this.s.db.transaction(() => {
       this.s.db.run(
         `UPDATE groups SET name = ?, description = ?, permissions = ?, is_default = ?, updated_at = ?,
-                           directory_groups = ?, sync_enabled = ? WHERE id = ?`,
+                           directory_groups = ?, sync_enabled = ?, is_team = ? WHERE id = ?`,
         name,
         input.description ?? row.description,
         JSON.stringify(perms),
@@ -195,6 +200,7 @@ export class GroupService {
         nowIso(),
         directoryGroups,
         input.syncEnabled === undefined ? row.sync_enabled : input.syncEnabled ? 1 : 0,
+        input.isTeam === undefined ? row.is_team : input.isTeam ? 1 : 0,
         id,
       );
       if (before.includes('admin') && !perms.includes('admin') && this.s.users.countActiveAdmins() === 0) {

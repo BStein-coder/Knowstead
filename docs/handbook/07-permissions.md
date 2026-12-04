@@ -39,6 +39,8 @@ Global permissions are assigned to **groups** (Administration → Groups or Perm
 | View content analytics | Content analytics for all readable spaces, including searches without results |
 | Create API tokens | Personal access tokens for the REST API |
 | Use AI features | AI assistant in the editor and on pages (if the AI is set up) |
+| Manage planning | Maintain locations and weekly hours for tasks and projects |
+| View workload | See the workload of all people and teams (without it: only your own) |
 
 The group **Users** is the default group: new accounts become members automatically.
 
@@ -58,6 +60,19 @@ Every space assigns roles to users, groups, **all signed-in users** or **anonymo
 
 > [!NOTE]
 > In **archived** spaces only reading, exporting and managing remain possible.
+
+## Roles in a board (project)
+
+Task boards additionally have **project roles** – *Project lead*, *Team member* and *Own tasks only*. They apply on top of the space role or, adjustable per board, instead of it. Read access to the space is always required. Details in the chapter **Task planner** under *Project roles*.
+
+## Roles & access (administration)
+
+**Administration → Roles & access** is reserved for administrators:
+
+- **Role overview**: a matrix of what the space roles and project roles may do, and which groups hold the global permissions.
+- **Check a user**: pick a person to see their groups, global permissions (with their origin), visible spaces (role and where it comes from), boards with what they may do there, and **which tasks they see** – their own, the open ones of their teams or everything visible. Also from the user dialog (**Check access**).
+
+The view is **read-only**: nobody signs in as someone else and nothing is changed. Linked pages only appear if you may read them yourself; other people's drafts stay private. **Every look is recorded in the audit log.**
 
 ## 3. Restrictions per page
 

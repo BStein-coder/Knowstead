@@ -181,7 +181,7 @@ export function TaskCalendar({ tasks, overdue, onOpen, onToggle, showPlan, contr
     const meta = [spanNote(task), showPlan ? `${task.spaceName} · ${task.boardName}` : task.dueDate && task.dueDate < todayStr && task.status !== 'done' ? short(task.dueDate) : (task.assignee?.displayName ?? '')].filter(Boolean).join(' · ');
     return (
       <li key={task.id} className={cx('cal-item', task.status === 'done' && 'done')} data-priority={task.priority} style={{ ['--i' as string]: index }}>
-        {onToggle && <TaskCheck done={task.status === 'done'} size={20} label={`${task.status === 'done' ? t('tasks.reopen') : t('tasks.complete')}: ${task.title}`} onToggle={() => onToggle(task)} />}
+        {onToggle && task.can.progress && <TaskCheck done={task.status === 'done'} size={20} label={`${task.status === 'done' ? t('tasks.reopen') : t('tasks.complete')}: ${task.title}`} onToggle={() => onToggle(task)} />}
         <button type="button" className="cal-item-main" onClick={() => onOpen(task)}>
           <span className="cal-item-title">{task.title}</span>
           <span className="cal-item-meta">{meta}</span>

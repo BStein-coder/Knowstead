@@ -138,7 +138,37 @@ export async function startInstance({ port = 3898, ui = 'en' } = {}) {
       { title: 'Document the findings', status: 'done', assigneeId: people.lena, dueDate: day(-5) },
     ]);
     await plan('Handbook rollout', 'Introduce the new handbook to every department', []);
-    return { base, cookie, ids: { pageId: page.id, boardId: board.id, taskId: t2.id }, call, stop };
+
+    // Projektplanung: Standorte, Teams, Aufwand, Risiko, Mitwirkende und Rollen – damit Auslastung, „Rollen & Zugriff“
+    // und die neuen Angaben an Plänen und Aufgaben etwas zu zeigen haben
+    const location = async (name) => (await call('POST', '/api/v1/planner/locations', { name })).json.id;
+    const berlin = await location('Head office');
+    const plant = await location('Plant 2');
+    const team = async (name, userIds) => {
+      const created = (await call('POST', '/api/v1/admin/groups', { name, isTeam: true })).json;
+      await call('PUT', `/api/v1/admin/groups/${created.id}/members`, { userIds });
+      return created.id;
+    };
+    const it = await team('IT operations', [people.priya, people.tom]);
+    const editorial = await team('Editorial team', [me, people.lena]);
+    await call('PUT', '/api/v1/planner/capacity', { users: [{ id: people.lena, weeklyHours: 20 }] });
+    await call('PATCH', `/api/v1/boards/${board.id}`, { status: 'active', priority: 'high', risk: 'medium', riskNote: 'The pilot depends on single sign-on', targetDate: day(20), teamId: editorial, locationIds: [berlin, plant] });
+    await call('PUT', `/api/v1/boards/${board.id}/roles`, {
+      items: [
+        { subjectType: 'user', subjectId: me, role: 'lead' },
+        { subjectType: 'group', subjectId: it, role: 'member' },
+        { subjectType: 'user', subjectId: people.lena, role: 'contributor' },
+      ],
+    });
+    const details = (id, body) => call('PATCH', `/api/v1/tasks/${id}`, body);
+    await details(t2.id, { teamId: it, memberIds: [people.tom], locationIds: [berlin], risk: 'high', riskNote: 'The attachments are not complete yet', effortHours: 60 });
+    await details(t3.id, { teamId: it, memberIds: [people.priya], locationIds: [berlin, plant], risk: 'medium', effortHours: 70 });
+    await details(t4.id, { teamId: editorial, effortHours: 18 });
+    await details(t5.id, { teamId: editorial, memberIds: [people.lena], effortHours: 24 });
+    await task({ title: 'Replace the old file server', bucket: todo, teamId: it, locationIds: [plant], risk: 'low', effortHours: 16, dueDate: day(18) });
+    await task({ title: 'Collect questions from the departments', bucket: todo, teamId: editorial, effortHours: 6, dueDate: day(8) });
+
+    return { base, cookie, ids: { pageId: page.id, boardId: board.id, taskId: t2.id, userId: people.priya }, call, stop };
   } catch (err) {
     await stop();
     throw err;

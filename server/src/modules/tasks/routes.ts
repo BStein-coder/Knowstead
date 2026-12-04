@@ -3,7 +3,7 @@ import type { App } from '../../http.ts';
 import { IdParam, KeyParam, Nullable, requireUser } from '../../http.ts';
 import { requestLocale } from '../../core/i18n.ts';
 import type { Services } from '../../services.ts';
-import type { Bucket, TaskInput } from './service.ts';
+import type { Bucket, ProjectInput, TaskInput } from './service.ts';
 
 const Bucket = Type.Object({
   id: Type.Optional(Type.String({ maxLength: 30 })),
@@ -13,6 +13,22 @@ const Bucket = Type.Object({
 
 const ChecklistEntry = Type.Object({ text: Type.String({ maxLength: 200 }), done: Type.Optional(Type.Boolean()) });
 
+const Priority = Type.Union([Type.Literal('low'), Type.Literal('normal'), Type.Literal('high'), Type.Literal('urgent')]);
+const Risk = Type.Union([Type.Literal(''), Type.Literal('low'), Type.Literal('medium'), Type.Literal('high')]);
+const LocationIds = Type.Array(Type.Integer(), { maxItems: 20 });
+
+/** Projektangaben eines Plans */
+const ProjectFields = {
+  /** '' = Status ergibt sich aus den Aufgaben */
+  status: Type.Optional(Type.Union([Type.Literal(''), Type.Literal('planning'), Type.Literal('active'), Type.Literal('paused'), Type.Literal('done')])),
+  priority: Type.Optional(Priority),
+  risk: Type.Optional(Risk),
+  riskNote: Type.Optional(Type.String({ maxLength: 500 })),
+  targetDate: Type.Optional(Nullable(Type.String({ maxLength: 30 }))),
+  teamId: Type.Optional(Nullable(Type.Integer())),
+  locationIds: Type.Optional(LocationIds),
+};
+
 const TaskBody = Type.Object({
   title: Type.Optional(Type.String({ maxLength: 300 })),
   notes: Type.Optional(Type.String({ maxLength: 5000 })),
@@ -20,8 +36,15 @@ const TaskBody = Type.Object({
   assigneeId: Type.Optional(Nullable(Type.Integer())),
   dueDate: Type.Optional(Nullable(Type.String({ maxLength: 30 }))),
   startDate: Type.Optional(Nullable(Type.String({ maxLength: 30 }))),
-  priority: Type.Optional(Type.Union([Type.Literal('low'), Type.Literal('normal'), Type.Literal('high'), Type.Literal('urgent')])),
+  priority: Type.Optional(Priority),
   status: Type.Optional(Type.Union([Type.Literal('open'), Type.Literal('doing'), Type.Literal('done')])),
+  risk: Type.Optional(Risk),
+  riskNote: Type.Optional(Type.String({ maxLength: 500 })),
+  teamId: Type.Optional(Nullable(Type.Integer())),
+  locationIds: Type.Optional(LocationIds),
+  /** Mitwirkende neben der verantwortlichen Person */
+  memberIds: Type.Optional(Type.Array(Type.Integer(), { maxItems: 20 })),
+  effortHours: Type.Optional(Nullable(Type.Number({ minimum: 0, maximum: 100_000 }))),
   progress: Type.Optional(Type.Integer({ minimum: 0, maximum: 100 })),
   pageId: Type.Optional(Nullable(Type.Integer())),
   labels: Type.Optional(Type.Array(Type.String({ maxLength: 40 }), { maxItems: 30 })),
@@ -67,12 +90,15 @@ export async function taskRoutes(app: App, s: Services): Promise<void> {
           name: Type.String({ minLength: 1, maxLength: 80 }),
           description: Type.Optional(Type.String({ maxLength: 500 })),
           buckets: Type.Optional(Type.Array(Bucket)),
+          /** Projektverantwortliche (Rolle „Projektleitung“) */
+          leadIds: Type.Optional(Type.Array(Type.Integer(), { maxItems: 20 })),
+          ...ProjectFields,
         }),
       },
     },
     async (req) => {
       requireUser(req);
-      return s.tasks.createBoard(req.auth, req.params.key, req.body as { name: string; description?: string; buckets?: Bucket[] });
+      return s.tasks.createBoard(req.auth, req.params.key, req.body as { name: string; description?: string; buckets?: Bucket[]; leadIds?: number[] } & ProjectInput);
     },
   );
 
@@ -104,12 +130,13 @@ export async function taskRoutes(app: App, s: Services): Promise<void> {
           description: Type.Optional(Type.String({ maxLength: 500 })),
           buckets: Type.Optional(Type.Array(Bucket)),
           autoSchedule: Type.Optional(Type.Boolean()),
+          ...ProjectFields,
         }),
       },
     },
     async (req) => {
       requireUser(req);
-      return s.tasks.updateBoard(req.auth, req.params.id, req.body as { name?: string; description?: string; buckets?: Bucket[]; autoSchedule?: boolean });
+      return s.tasks.updateBoard(req.auth, req.params.id, req.body as { name?: string; description?: string; buckets?: Bucket[]; autoSchedule?: boolean } & ProjectInput);
     },
   );
 
@@ -153,6 +180,11 @@ export async function taskRoutes(app: App, s: Services): Promise<void> {
           space: Type.Optional(Type.String({ maxLength: 40 })),
           board: Type.Optional(Type.Integer()),
           page: Type.Optional(Type.Integer()),
+          /** offene Aufgaben der eigenen Teams ohne verantwortliche Person */
+          teamOpen: Type.Optional(Type.Boolean()),
+          team: Type.Optional(Type.Integer()),
+          location: Type.Optional(Type.Integer()),
+          risk: Type.Optional(Risk),
           limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 500 })),
         }),
       },
@@ -173,6 +205,10 @@ export async function taskRoutes(app: App, s: Services): Promise<void> {
           spaceKey: q.space,
           boardId: q.board,
           pageId: q.page,
+          teamOpen: q.teamOpen,
+          teamId: q.team,
+          locationId: q.location,
+          risk: q.risk,
           limit: q.limit,
         }),
       };

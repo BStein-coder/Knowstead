@@ -4,6 +4,7 @@ import { CalendarRange, GitBranch, Repeat } from 'lucide-react';
 import { api } from '../../api/client';
 import type { Board, Task } from '../../api/types';
 import { localeTag, useI18n } from '../../i18n';
+import { isoWeek } from '../../lib/utils';
 import { useToast } from '../../lib/toast';
 import { Avatar, Tabs, cx } from '../../components/ui';
 import { TimelineDependencies } from './TaskDependencies';
@@ -23,14 +24,6 @@ function formatDay(index: number): string {
 function localToday(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** ISO-Kalenderwoche */
-function isoWeek(index: number): number {
-  const d = new Date(index * 86400_000);
-  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
-  return Math.ceil(((d.getTime() - yearStart) / 86400_000 + 1) / 7);
 }
 
 interface Drag {
@@ -243,7 +236,7 @@ export function TaskTimeline({ board, tasks, onOpen }: { board: Board; tasks: Ta
                         className={cx(d === today && 'today', weekday >= 5 && 'weekend')}
                         style={{ left: (d - range.start) * dayWidth, width: zoom === 'week' ? dayWidth : dayWidth * 7 }}
                       >
-                        {zoom === 'week' ? date.getUTCDate() : zoom === 'month' ? t('tasks.weekShort', { n: isoWeek(d) }) : isoWeek(d) % 2 ? isoWeek(d) : ''}
+                        {zoom === 'week' ? date.getUTCDate() : zoom === 'month' ? t('tasks.weekShort', { n: isoWeek(formatDay(d)) }) : isoWeek(formatDay(d)) % 2 ? isoWeek(formatDay(d)) : ''}
                       </span>
                     );
                   })}

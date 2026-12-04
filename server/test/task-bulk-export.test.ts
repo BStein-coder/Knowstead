@@ -79,7 +79,7 @@ test('Sammeländerung und CSV-Export des Plans', async (t) => {
       assert.match(String(res.headers['content-type']), /text\/csv/);
       assert.match(String(res.headers['content-disposition']), /filename="Rollout-Nord-\d{4}-\d{2}-\d{2}\.csv"/);
       const lines = res.raw.replace(/^\uFEFF/, '').trim().split('\r\n');
-      assert.equal(lines[0], 'Titel;Spalte;Status;Fortschritt %;Verantwortlich;Beginn;Fällig;Überfällig;Priorität;Stichwörter;Checkliste;Wartet auf;Beschreibung;Nachrichten');
+      assert.equal(lines[0], 'Titel;Spalte;Status;Fortschritt %;Verantwortlich;Beginn;Fällig;Überfällig;Priorität;Stichwörter;Checkliste;Wartet auf;Beschreibung;Nachrichten;Mitwirkende;Team;Standorte;Risiko;Aufwand (Std.)');
       const row = lines[1].split(';');
       assert.equal(row[0], 'Abnahme');
       assert.equal(row[4], 'Lena Lang');

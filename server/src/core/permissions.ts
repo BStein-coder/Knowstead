@@ -25,6 +25,11 @@ export const GLOBAL_PERMISSIONS: Record<string, { label: string; description: st
     label: 'Inhaltsanalyse einsehen',
     description: 'Meistgelesene und ungelesene Seiten, Suchbegriffe ohne Treffer, verwaiste Seiten und defekte Verweise in allen lesbaren Bereichen.',
   },
+  'planner.manage': { label: 'Planung verwalten', description: 'Standorte pflegen und Wochenstunden für die Auslastung festlegen.' },
+  'workload.view': {
+    label: 'Auslastung einsehen',
+    description: 'Auslastung aller Anwender und Teams – die Summen auch aus Bereichen ohne Leserecht, Aufgabentitel nur bei Leserecht.',
+  },
   'api.tokens': { label: 'API-Tokens erstellen', description: 'Persönliche Zugriffstokens für die REST-API erzeugen.' },
   'ai.use': {
     label: 'KI-Funktionen nutzen',

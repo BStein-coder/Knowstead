@@ -545,6 +545,8 @@ export interface Group {
   createdAt: string;
   directoryGroups: string[];
   syncEnabled: boolean;
+  /** Team der Projektplanung – wählbar an Aufgaben und Plänen, mit eigener Auslastung */
+  isTeam: boolean;
 }
 
 export interface SpaceGrant {
@@ -682,6 +684,7 @@ export interface Backup {
 export interface Catalog {
   globalPermissions: Record<string, { label: string; description: string }>;
   spaceRoles: { role: SpaceRole; label: string; actions: string[] }[];
+  projectRoles: { role: ProjectRole; label: string; capabilities: ProjectCapability[] }[];
   events: { type: string; category: string; label: string }[];
   tokenScopes: Record<string, string>;
 }
@@ -730,6 +733,54 @@ export interface Bucket {
   color?: string;
 }
 
+export type Risk = '' | 'low' | 'medium' | 'high';
+/** '' = Status ergibt sich aus den Aufgaben */
+export type BoardStatus = '' | 'planning' | 'active' | 'paused' | 'done';
+export type ProjectRole = 'lead' | 'member' | 'contributor';
+export type ProjectCapability = 'view' | 'comment' | 'progress' | 'edit' | 'manage' | 'assign';
+/** space: Bereichsrechte reichen zum Bearbeiten; roles: nur Projektrollen (und Bereichsverwaltung) */
+export type RoleMode = 'space' | 'roles';
+
+export interface TeamRef {
+  id: number;
+  name: string;
+}
+
+export interface LocationRef {
+  id: number;
+  name: string;
+}
+
+export interface PlannerLocation extends LocationRef {
+  description: string;
+  usage: number;
+}
+
+export interface PlannerOptions {
+  teams: TeamRef[];
+  locations: PlannerLocation[];
+  defaultWeeklyHours: number;
+}
+
+export interface PlannerCapacity {
+  defaultWeeklyHours: number;
+  users: { id: number; username: string; displayName: string; avatarColor: string | null; weeklyHours: number | null }[];
+}
+
+export interface BoardRoleEntry {
+  subjectType: 'user' | 'group';
+  subjectId: number;
+  role: ProjectRole;
+  label: string;
+  user: UserRef | null;
+}
+
+export interface BoardRoles {
+  mode: RoleMode;
+  canAssign: boolean;
+  items: BoardRoleEntry[];
+}
+
 export interface Board {
   id: number;
   spaceId: number;
@@ -738,9 +789,27 @@ export interface Board {
   name: string;
   description: string;
   buckets: Bucket[];
+  /** Aufgaben anlegen und ändern */
   canEdit: boolean;
-  /** Darf im Chat der Aufgaben schreiben (ab Rolle „Kommentieren“) */
+  /** Darf im Chat der Aufgaben schreiben (ab Rolle „Kommentieren“ oder mit Projektrolle) */
   canComment: boolean;
+  /** Name, Spalten und Projektangaben ändern */
+  canManage: boolean;
+  /** Projektrollen vergeben */
+  canAssign: boolean;
+  canDelete: boolean;
+  myRole: ProjectRole | null;
+  roleMode: RoleMode;
+  status: BoardStatus;
+  priority: TaskPriority;
+  risk: Risk;
+  riskNote: string;
+  targetDate: string | null;
+  team: TeamRef | null;
+  locations: LocationRef[];
+  /** Projektverantwortliche: Personen und ganze Teams */
+  leads: UserRef[];
+  leadTeams: TeamRef[];
   /** Abhängige Aufgaben automatisch verschieben */
   autoSchedule: boolean;
   counts: { total: number; done: number; overdue: number };
@@ -759,6 +828,10 @@ export interface Project extends Board {
     assignees: UserRef[];
     assigneeCount: number;
     updatedAt: string | null;
+    /** offene Aufgaben mit hohem Risiko */
+    highRisk: number;
+    /** Zieltermin: nicht gesetzt, haltbar, gefährdet (offene Aufgaben liegen dahinter) oder überschritten */
+    targetState: 'none' | 'ok' | 'atRisk' | 'late';
   };
 }
 
@@ -826,6 +899,85 @@ export interface Task {
   predecessors: TaskDependency[];
   successors: TaskDependency[];
   blocked: boolean;
+  risk: Risk;
+  riskNote: string;
+  team: TeamRef | null;
+  locations: LocationRef[];
+  /** Mitwirkende neben der verantwortlichen Person */
+  members: UserRef[];
+  /** geschätzter Aufwand in Stunden */
+  effortHours: number | null;
+  /** Was ich mit dieser Aufgabe darf */
+  can: { edit: boolean; progress: boolean; comment: boolean };
+}
+
+/* ------------------------------------------------------------------ */
+/* Auslastung und „Anwender prüfen“                                     */
+/* ------------------------------------------------------------------ */
+
+export interface WorkloadEntry {
+  /** Restaufwand in Stunden je Woche */
+  hours: number[];
+  /** Aufgaben, deren Zeitraum die Woche berührt */
+  tasks: number[];
+  open: number;
+  overdue: number;
+  /** ohne Beginn und Fälligkeit */
+  unscheduled: { tasks: number; hours: number };
+  /** offene Aufgaben ohne Aufwandsschätzung */
+  unestimated: number;
+}
+
+export interface WorkloadPerson extends WorkloadEntry {
+  user: UserRef;
+  capacity: number;
+  teamIds: number[];
+  /** davon in Bereichen, die ich nicht lesen darf */
+  hidden: number;
+}
+
+export interface WorkloadTeam extends WorkloadEntry {
+  id: number;
+  name: string;
+  memberIds: number[];
+  capacity: number;
+  /** offene Aufgaben des Teams ohne verantwortliche Person (in den Zahlen enthalten) */
+  unassigned: number;
+}
+
+export interface Workload {
+  /** `workdays`: verbleibende Arbeitstage (0–5) – die laufende Woche hat entsprechend weniger Kapazität */
+  weeks: { start: string; end: string; workdays: number }[];
+  /** Sehe ich alle? Sonst nur mich selbst. */
+  all: boolean;
+  people: WorkloadPerson[];
+  teams: WorkloadTeam[];
+  unassigned: { tasks: number; hours: number };
+}
+
+export interface RoleSource {
+  type: 'admin' | 'owner' | 'authenticated' | 'anonymous' | 'user' | 'group';
+  name: string;
+}
+
+export interface AccessReport {
+  user: UserRef & { status: 'active' | 'disabled'; isAdmin: boolean; email: string | null };
+  groups: { id: number; name: string; isTeam: boolean; permissions: string[] }[];
+  permissions: { key: string; via: string[] }[];
+  spaces: { key: string; name: string; icon: string | null; kind: 'team' | 'personal'; archived: boolean; role: SpaceRole; via: RoleSource[] }[];
+  projects: {
+    id: number;
+    name: string;
+    spaceKey: string;
+    spaceName: string;
+    roleMode: RoleMode;
+    role: ProjectRole | null;
+    canEdit: boolean;
+    canManage: boolean;
+    canAssign: boolean;
+    canComment: boolean;
+    openTasks: number;
+  }[];
 }
 
 /** Nachricht im Chat einer Aufgabe */

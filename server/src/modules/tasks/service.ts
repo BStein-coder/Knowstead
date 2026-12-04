@@ -5,17 +5,22 @@
  * besteht aus frei benennbaren Spalten (Buckets). Eine Aufgabe hat Titel,
  * Verantwortliche, Fälligkeit, Priorität, Fortschritt, optionale Checkliste und
  * kann mit einer Seite verknüpft sein. Rechte kommen vom Bereich: wer dort
- * schreiben darf, darf auch planen.
+ * schreiben darf, darf auch planen – ergänzt um Projektrollen (siehe `access.ts`).
  */
 import type { Services } from '../../services.ts';
 import type { AuthContext } from '../../core/permissions.ts';
 import type { SpaceRow, UserRef } from '../../core/types.ts';
 import { nowIso, parseJson } from '../../db/database.ts';
-import { badRequest, notFound } from '../../core/errors.ts';
+import { badRequest, forbidden, notFound } from '../../core/errors.ts';
 import { localDay } from '../../core/day.ts';
 import { pageUrl } from '../pages/service.ts';
 import { translator, type Locale } from '../../core/i18n.ts';
 import type { DependencyDto, DependencyInput, DependencyRow } from './dependencies.ts';
+import { PROJECT_ROLES, type ProjectAccess, type ProjectRole, type RoleMode } from './access.ts';
+import type { LocationRef, TeamRef } from './planner.ts';
+
+export type Risk = '' | 'low' | 'medium' | 'high';
+export type BoardStatus = '' | 'planning' | 'active' | 'paused' | 'done';
 
 export interface Bucket {
   id: string;
@@ -43,6 +48,13 @@ export interface BoardRow {
   created_at: string;
   updated_at: string;
   auto_schedule: number;
+  status: BoardStatus;
+  priority: TaskRow['priority'];
+  risk: Risk;
+  risk_note: string;
+  target_date: string | null;
+  team_id: number | null;
+  role_mode: RoleMode;
 }
 
 export interface TaskRow {
@@ -70,6 +82,10 @@ export interface TaskRow {
   progress_from_checklist: number;
   deleted_at: string | null;
   deleted_by: number | null;
+  risk: Risk;
+  risk_note: string;
+  team_id: number | null;
+  effort_hours: number | null;
 }
 
 export interface Recurrence {
@@ -127,6 +143,24 @@ export interface TaskDto {
   commentCount: number;
   /** davon für die abfragende Person ungelesen (von anderen geschrieben, seit sie den Chat zuletzt offen hatte) */
   unreadComments: number;
+  risk: Risk;
+  riskNote: string;
+  team: TeamRef | null;
+  locations: LocationRef[];
+  /** Mitwirkende neben der verantwortlichen Person */
+  members: UserRef[];
+  /** geschätzter Aufwand in Stunden */
+  effortHours: number | null;
+  /** Was die abfragende Person mit dieser Aufgabe darf */
+  can: { edit: boolean; progress: boolean; comment: boolean };
+}
+
+/** Mitwirkende und Standorte vieler Aufgaben – vermeidet eine Abfrage je Aufgabe */
+interface TaskExtras {
+  members: Map<number, number[]>;
+  locations: Map<number, LocationRef[]>;
+  users: Map<number, UserRef>;
+  teams: Map<number, TeamRef>;
 }
 
 /** Abhängigkeiten eines ganzen Plans – vermeidet eine Abfrage je Aufgabe */
@@ -143,9 +177,29 @@ export interface BoardDto {
   name: string;
   description: string;
   buckets: Bucket[];
+  /** Aufgaben anlegen und ändern */
   canEdit: boolean;
-  /** Darf im Chat der Aufgaben schreiben (ab Rolle „Kommentieren“) */
+  /** Darf im Chat der Aufgaben schreiben (ab Rolle „Kommentieren“ oder mit Projektrolle) */
   canComment: boolean;
+  /** Name, Spalten und Projektangaben ändern */
+  canManage: boolean;
+  /** Projektrollen vergeben */
+  canAssign: boolean;
+  canDelete: boolean;
+  /** Eigene Projektrolle */
+  myRole: ProjectRole | null;
+  roleMode: RoleMode;
+  /** '' = Status ergibt sich aus den Aufgaben */
+  status: BoardStatus;
+  priority: TaskRow['priority'];
+  risk: Risk;
+  riskNote: string;
+  targetDate: string | null;
+  team: TeamRef | null;
+  locations: LocationRef[];
+  /** Projektverantwortliche (Rolle „Projektleitung“): Personen und ganze Teams */
+  leads: UserRef[];
+  leadTeams: TeamRef[];
   /** Nachfolgerinnen automatisch verschieben, wenn sich Termine ändern */
   autoSchedule: boolean;
   counts: { total: number; done: number; overdue: number };
@@ -169,6 +223,10 @@ export interface ProjectDto extends BoardDto {
     assigneeCount: number;
     /** Letzte Änderung an einer Aufgabe */
     updatedAt: string | null;
+    /** offene Aufgaben mit hohem Risiko */
+    highRisk: number;
+    /** Zieltermin: nicht gesetzt, haltbar, gefährdet (offene Aufgaben liegen dahinter) oder überschritten */
+    targetState: 'none' | 'ok' | 'atRisk' | 'late';
   };
 }
 
@@ -191,6 +249,32 @@ export interface TaskInput {
   progressFromChecklist?: boolean;
   /** Ersetzt alle Vorgängerinnen */
   predecessors?: DependencyInput[];
+  risk?: Risk;
+  riskNote?: string;
+  teamId?: number | null;
+  /** Ersetzt alle Standorte */
+  locationIds?: number[];
+  /** Ersetzt alle Mitwirkenden */
+  memberIds?: number[];
+  effortHours?: number | null;
+}
+
+export interface ProjectInput {
+  status?: BoardStatus;
+  priority?: TaskRow['priority'];
+  risk?: Risk;
+  riskNote?: string;
+  targetDate?: string | null;
+  teamId?: number | null;
+  locationIds?: number[];
+}
+
+export interface BoardRoleDto {
+  subjectType: 'user' | 'group';
+  subjectId: number;
+  role: ProjectRole;
+  label: string;
+  user: UserRef | null;
 }
 
 const PRIORITIES: TaskRow['priority'][] = ['low', 'normal', 'high', 'urgent'];
@@ -199,6 +283,12 @@ const STATUSES: TaskRow['status'][] = ['open', 'doing', 'done'];
 const MAX_LABELS = 30;
 /** Obergrenze für Sammeländerungen – hält Transaktion und Ereignisse überschaubar */
 const MAX_BULK = 100;
+const MAX_MEMBERS = 20;
+const MAX_ROLES = 200;
+const RISKS: Risk[] = ['', 'low', 'medium', 'high'];
+const BOARD_STATUSES: BoardStatus[] = ['', 'planning', 'active', 'paused', 'done'];
+/** Was jemand mit der Projektrolle „Nur eigene Aufgaben“ an seiner Aufgabe ändern darf */
+const OWN_FIELDS = new Set<keyof TaskInput>(['status', 'progress', 'checklist', 'bucket', 'position']);
 
 /** Anteil erledigter Punkte; ohne Checkliste gibt es nichts zu rechnen. */
 function checklistProgress(items: ChecklistItem[]): number | null {
@@ -225,6 +315,20 @@ export class TaskService {
     return this.s.spaces.require(board.space_id);
   }
 
+  /** Rechte der Person in diesem Plan (Bereichsrolle und Projektrolle). */
+  access(auth: AuthContext, board: BoardRow): ProjectAccess {
+    return this.s.projectAccess.of(auth, board, this.spaceOf(board));
+  }
+
+  private requireAccess(auth: AuthContext, board: BoardRow, capability: 'view' | 'comment' | 'edit' | 'manage' | 'assign'): ProjectAccess {
+    return this.s.projectAccess.require(auth, board, this.spaceOf(board), capability);
+  }
+
+  private isOwn(auth: AuthContext, task: TaskRow): boolean {
+    if (!auth.user) return false;
+    return task.assignee_id === auth.user.id || !!this.s.db.value('SELECT 1 FROM task_members WHERE task_id = ? AND user_id = ?', task.id, auth.user.id);
+  }
+
   boardDto(auth: AuthContext, row: BoardRow): BoardDto {
     const space = this.spaceOf(row);
     const counts = this.s.db.get<{ total: number; done: number; overdue: number }>(
@@ -235,6 +339,10 @@ export class TaskService {
       localDay(),
       row.id,
     ) ?? { total: 0, done: 0, overdue: 0 };
+    const access = this.s.projectAccess.of(auth, row, space);
+    const leads = this.s.db.all<{ subject_type: 'user' | 'group'; subject_id: number }>("SELECT subject_type, subject_id FROM board_roles WHERE board_id = ? AND role = 'lead'", row.id);
+    const leadUsers = this.s.users.refs(leads.filter((l) => l.subject_type === 'user').map((l) => l.subject_id));
+    const teams = this.s.planner.teamRefs([row.team_id, ...leads.filter((l) => l.subject_type === 'group').map((l) => l.subject_id)]);
     return {
       id: row.id,
       spaceId: space.id,
@@ -243,8 +351,22 @@ export class TaskService {
       name: row.name,
       description: row.description,
       buckets: parseJson<Bucket[]>(row.buckets, DEFAULT_BUCKETS),
-      canEdit: this.s.perms.canSpace(auth, space, 'edit'),
-      canComment: this.s.perms.canSpace(auth, space, 'comment'),
+      canEdit: access.edit,
+      canComment: access.comment,
+      canManage: access.manage,
+      canAssign: access.assign,
+      canDelete: access.admin,
+      myRole: access.role,
+      roleMode: row.role_mode,
+      status: row.status,
+      priority: row.priority,
+      risk: row.risk,
+      riskNote: row.risk_note,
+      targetDate: row.target_date,
+      team: teams.get(row.team_id ?? 0) ?? null,
+      locations: this.s.planner.locationsOf('board', [row.id]).get(row.id) ?? [],
+      leads: [...leadUsers.values()].sort((a, b) => a.displayName.localeCompare(b.displayName)),
+      leadTeams: leads.filter((l) => l.subject_type === 'group').map((l) => teams.get(l.subject_id)).filter((t): t is TeamRef => !!t),
       autoSchedule: row.auto_schedule !== 0,
       counts,
       createdAt: row.created_at,
@@ -285,12 +407,19 @@ export class TaskService {
           ORDER BY due_date, position LIMIT 1`,
         board.id,
       );
-      const people = this.s.db.all<{ assignee_id: number }>(
-        `SELECT assignee_id FROM tasks WHERE board_id = ? AND deleted_at IS NULL AND assignee_id IS NOT NULL
-          GROUP BY assignee_id ORDER BY COUNT(*) DESC, assignee_id`,
+      // Beteiligt ist, wer verantwortlich ist oder mitwirkt
+      const people = this.s.db.all<{ user_id: number }>(
+        `SELECT user_id FROM (
+           SELECT assignee_id AS user_id, id FROM tasks WHERE board_id = ? AND deleted_at IS NULL AND assignee_id IS NOT NULL
+           UNION
+           SELECT m.user_id, t.id FROM task_members m JOIN tasks t ON t.id = m.task_id WHERE t.board_id = ? AND t.deleted_at IS NULL
+         ) GROUP BY user_id ORDER BY COUNT(*) DESC, user_id`,
+        board.id,
         board.id,
       );
-      const refs = people.map((p) => this.s.users.refOf(p.assignee_id)).filter((u): u is UserRef => !!u);
+      const refs = people.map((p) => this.s.users.refOf(p.user_id)).filter((u): u is UserRef => !!u);
+      const risky = this.s.db.value<number>("SELECT COUNT(*) FROM tasks WHERE board_id = ? AND deleted_at IS NULL AND status != 'done' AND risk = 'high'", board.id) ?? 0;
+      const latest = this.s.db.value<string>("SELECT MAX(due_date) FROM tasks WHERE board_id = ? AND deleted_at IS NULL AND status != 'done'", board.id);
       return {
         ...board,
         spaceIcon: space.icon,
@@ -303,6 +432,8 @@ export class TaskService {
           assignees: refs.slice(0, 5),
           assigneeCount: refs.length,
           updatedAt: agg?.updated_at ?? null,
+          highRisk: risky,
+          targetState: targetState(board, latest ?? null),
         },
       };
     });
@@ -313,34 +444,65 @@ export class TaskService {
     return DEFAULT_BUCKETS.map((b) => ({ ...b, name: DEFAULT_BUCKET_NAMES_EN[b.id] ?? b.name }));
   }
 
-  createBoard(auth: AuthContext, spaceKey: string, input: { name: string; description?: string; buckets?: Bucket[] }): BoardDto {
+  createBoard(auth: AuthContext, spaceKey: string, input: { name: string; description?: string; buckets?: Bucket[]; leadIds?: number[] } & ProjectInput): BoardDto {
     const space = this.s.spaces.requireByKey(spaceKey);
     this.s.perms.requireSpace(auth, space, 'edit');
     const name = input.name.trim();
     if (!name) throw badRequest('Bitte einen Namen für den Plan angeben');
     const now = nowIso();
-    const res = this.s.db.run(
-      'INSERT INTO task_boards (space_id, name, description, buckets, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      space.id,
-      name,
-      input.description ?? '',
-      JSON.stringify(this.cleanBuckets(input.buckets) ?? this.defaultBuckets(auth)),
-      auth.user?.id ?? null,
-      now,
-      now,
-    );
-    const board = this.boardRow(res.lastInsertRowid);
+    const leads = [...new Set(input.leadIds ?? [])];
+    if (leads.length > MAX_MEMBERS) throw badRequest(`Höchstens ${MAX_MEMBERS} Projektverantwortliche`);
+    const boardId = this.s.db.transaction(() => {
+      const res = this.s.db.run(
+        'INSERT INTO task_boards (space_id, name, description, buckets, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        space.id,
+        name,
+        input.description ?? '',
+        JSON.stringify(this.cleanBuckets(input.buckets) ?? this.defaultBuckets(auth)),
+        auth.user?.id ?? null,
+        now,
+        now,
+      );
+      this.applyProjectFields(this.boardRow(res.lastInsertRowid), input);
+      for (const id of leads) {
+        this.s.db.run("INSERT INTO board_roles (board_id, subject_type, subject_id, role, added_at) VALUES (?, 'user', ?, 'lead', ?)", res.lastInsertRowid, this.validAssignee(id, space), now);
+      }
+      return res.lastInsertRowid;
+    });
+    auth.cache.delete('projectRoles');
+    const board = this.boardRow(boardId);
     this.s.emit(auth, {
       type: 'task.board_created',
       spaceId: space.id,
       target: { type: 'board', id: board.id, label: board.name },
     });
+    for (const id of leads) this.notifyRole(auth, board, space.key, id, 'lead');
     return this.boardDto(auth, board);
   }
 
-  updateBoard(auth: AuthContext, id: number, input: { name?: string; description?: string; buckets?: Bucket[]; autoSchedule?: boolean }): BoardDto {
+  private applyProjectFields(row: BoardRow, input: ProjectInput): void {
+    const status = input.status !== undefined && BOARD_STATUSES.includes(input.status) ? input.status : row.status;
+    const priority = input.priority !== undefined && PRIORITIES.includes(input.priority) ? input.priority : row.priority;
+    const risk = input.risk !== undefined && RISKS.includes(input.risk) ? input.risk : row.risk;
+    const targetDate = input.targetDate === undefined ? row.target_date : cleanDate(input.targetDate);
+    const teamId = input.teamId === undefined ? row.team_id : this.s.planner.validTeam(input.teamId, row.team_id);
+    this.s.db.run(
+      'UPDATE task_boards SET status = ?, priority = ?, risk = ?, risk_note = ?, target_date = ?, team_id = ?, updated_at = ? WHERE id = ?',
+      status,
+      priority,
+      risk,
+      input.riskNote === undefined ? row.risk_note : input.riskNote.trim().slice(0, 500),
+      targetDate,
+      teamId,
+      nowIso(),
+      row.id,
+    );
+    if (input.locationIds !== undefined) this.s.planner.setLocations('board', row.id, this.s.planner.validLocations(input.locationIds));
+  }
+
+  updateBoard(auth: AuthContext, id: number, input: { name?: string; description?: string; buckets?: Bucket[]; autoSchedule?: boolean } & ProjectInput): BoardDto {
     const row = this.boardRow(id);
-    this.s.perms.requireSpace(auth, this.spaceOf(row), 'edit');
+    this.requireAccess(auth, row, 'manage');
     const buckets = this.cleanBuckets(input.buckets);
     const autoSchedule = input.autoSchedule === undefined ? row.auto_schedule !== 0 : input.autoSchedule;
     this.s.db.transaction(() => {
@@ -353,6 +515,7 @@ export class TaskService {
         nowIso(),
         id,
       );
+      this.applyProjectFields(this.boardRow(id), input);
       // Karten aus entfernten Spalten landen in der ersten Spalte statt unsichtbar zu werden.
       if (buckets) {
         this.s.db.run(
@@ -376,6 +539,90 @@ export class TaskService {
     this.s.perms.requireSpace(auth, this.spaceOf(row), 'admin');
     this.s.db.run('DELETE FROM task_boards WHERE id = ?', id);
     this.s.emit(auth, { type: 'task.board_deleted', spaceId: row.space_id, target: { type: 'board', id, label: row.name } });
+  }
+
+  /* ------------------------------ Projektrollen ----------------------------- */
+
+  /** Wer im Plan welche Rolle hat – sichtbar für alle, die den Plan sehen. */
+  boardRoles(auth: AuthContext, id: number): { mode: RoleMode; canAssign: boolean; items: BoardRoleDto[] } {
+    const board = this.boardRow(id);
+    const access = this.requireAccess(auth, board, 'view');
+    const rows = this.s.db.all<{ subject_type: 'user' | 'group'; subject_id: number; role: ProjectRole }>('SELECT subject_type, subject_id, role FROM board_roles WHERE board_id = ?', id);
+    const users = this.s.users.refs(rows.filter((r) => r.subject_type === 'user').map((r) => r.subject_id));
+    const order: Record<ProjectRole, number> = { lead: 0, member: 1, contributor: 2 };
+    const items = rows
+      .map((r) => {
+        const user = r.subject_type === 'user' ? (users.get(r.subject_id) ?? null) : null;
+        const label = user?.displayName ?? (r.subject_type === 'group' ? this.s.groups.get(r.subject_id)?.name : undefined) ?? `#${r.subject_id}`;
+        return { subjectType: r.subject_type, subjectId: r.subject_id, role: r.role, label, user };
+      })
+      .sort((a, b) => order[a.role] - order[b.role] || a.label.localeCompare(b.label));
+    return { mode: board.role_mode, canAssign: access.assign, items };
+  }
+
+  setBoardRoles(auth: AuthContext, id: number, input: { mode?: RoleMode; items?: { subjectType: 'user' | 'group'; subjectId: number; role: ProjectRole }[] }): { mode: RoleMode; canAssign: boolean; items: BoardRoleDto[] } {
+    const board = this.boardRow(id);
+    const space = this.spaceOf(board);
+    this.requireAccess(auth, board, 'assign');
+    const before = this.s.db.all<{ subject_type: string; subject_id: number; role: ProjectRole }>('SELECT subject_type, subject_id, role FROM board_roles WHERE board_id = ?', id);
+    const wanted = new Map<string, { subjectType: 'user' | 'group'; subjectId: number; role: ProjectRole }>();
+    for (const item of input.items ?? []) wanted.set(`${item.subjectType}:${item.subjectId}`, item);
+    if (wanted.size > MAX_ROLES) throw badRequest(`Höchstens ${MAX_ROLES} Projektrollen`);
+    const known = new Set(before.map((r) => `${r.subject_type}:${r.subject_id}`));
+    for (const [key, item] of wanted) {
+      if (!PROJECT_ROLES.includes(item.role)) throw badRequest('Unbekannte Projektrolle');
+      // Schon Eingetragene nicht erneut prüfen – sonst ließe sich nichts mehr speichern, sobald jemand den Zugriff verliert
+      if (known.has(key)) continue;
+      if (item.subjectType === 'user') this.validAssignee(item.subjectId, space);
+      else this.s.groups.require(item.subjectId);
+    }
+    this.s.db.transaction(() => {
+      if (input.mode) this.s.db.run('UPDATE task_boards SET role_mode = ?, updated_at = ? WHERE id = ?', input.mode, nowIso(), id);
+      if (!input.items) return;
+      this.s.db.run('DELETE FROM board_roles WHERE board_id = ?', id);
+      for (const item of wanted.values()) {
+        this.s.db.run('INSERT INTO board_roles (board_id, subject_type, subject_id, role, added_at) VALUES (?, ?, ?, ?, ?)', id, item.subjectType, item.subjectId, item.role, nowIso());
+      }
+    });
+    auth.cache.delete('projectRoles');
+    this.s.emit(auth, {
+      type: 'task.board_roles_changed',
+      spaceId: space.id,
+      target: { type: 'board', id, label: board.name },
+      data: {
+        mode: input.mode ?? board.role_mode,
+        before: before.map((r) => `${r.subject_type}:${r.subject_id}:${r.role}`),
+        after: input.items ? [...wanted.values()].map((i) => `${i.subjectType}:${i.subjectId}:${i.role}`) : undefined,
+      },
+    });
+    if (input.items) {
+      for (const item of wanted.values()) {
+        const old = before.find((r) => r.subject_type === item.subjectType && r.subject_id === item.subjectId);
+        if (item.subjectType === 'user' && old?.role !== item.role) this.notifyRole(auth, board, space.key, item.subjectId, item.role);
+      }
+    }
+    const result = this.boardRow(id);
+    // Wer sich selbst die Leitung entzogen hat, sieht die neue Liste trotzdem noch
+    const access = this.access(auth, result);
+    return { ...this.boardRoles(auth, id), canAssign: access.assign };
+  }
+
+  private notifyRole(auth: AuthContext, board: BoardRow, spaceKey: string, userId: number, role: ProjectRole): void {
+    if (userId === auth.user?.id) return;
+    this.s.notifications.push({
+      userId,
+      type: 'task.assigned',
+      actorId: auth.user?.id ?? null,
+      spaceId: board.space_id,
+      title:
+        role === 'lead'
+          ? `Du bist jetzt Projektleitung im Plan „${board.name}“`
+          : role === 'member'
+            ? `Du arbeitest jetzt im Plan „${board.name}“ mit`
+            : `Du darfst im Plan „${board.name}“ deine eigenen Aufgaben pflegen`,
+      body: '',
+      link: `/s/${encodeURIComponent(spaceKey)}/tasks?board=${board.id}`,
+    });
   }
 
   private cleanBuckets(buckets?: Bucket[]): Bucket[] | null {
@@ -424,7 +671,24 @@ export class TaskService {
     return { rows, tasks: this.visibleTasks(auth, [...new Set(rows.flatMap((r) => [r.task_id, r.predecessor_id]))]) };
   }
 
-  toDto(auth: AuthContext, row: TaskRow, board?: BoardRow, deps?: DependencyContext, commentCounts?: Map<number, number>, unread?: Map<number, number>): TaskDto {
+  private extras(rows: TaskRow[]): TaskExtras {
+    const ids = rows.map((r) => r.id);
+    const members = new Map<number, number[]>();
+    for (let i = 0; i < ids.length; i += 500) {
+      const chunk = ids.slice(i, i + 500);
+      for (const m of this.s.db.all<{ task_id: number; user_id: number }>(`SELECT task_id, user_id FROM task_members WHERE task_id IN (${chunk.map(() => '?').join(',')})`, ...chunk)) {
+        members.set(m.task_id, [...(members.get(m.task_id) ?? []), m.user_id]);
+      }
+    }
+    return {
+      members,
+      locations: this.s.planner.locationsOf('task', ids),
+      users: this.s.users.refs([...members.values()].flat()),
+      teams: this.s.planner.teamRefs(rows.map((r) => r.team_id)),
+    };
+  }
+
+  toDto(auth: AuthContext, row: TaskRow, board?: BoardRow, deps?: DependencyContext, commentCounts?: Map<number, number>, unread?: Map<number, number>, extras?: TaskExtras): TaskDto {
     const b = board ?? this.boardRow(row.board_id);
     const context = deps ?? this.dependencyContext(auth, row.id);
     const dependencies = this.s.taskDependencies.describe(row, context.rows, context.tasks);
@@ -433,6 +697,10 @@ export class TaskService {
     const linked = row.page_id ? this.s.pages.get(row.page_id) : undefined;
     const pageSpace = linked ? this.s.spaces.get(linked.space_id) : undefined;
     const page = linked && pageSpace && this.s.perms.canViewPage(auth, linked, pageSpace) ? linked : undefined;
+    const more = extras ?? this.extras([row]);
+    const memberIds = more.members.get(row.id) ?? [];
+    const access = this.s.projectAccess.of(auth, b, space);
+    const own = !!auth.user && (row.assignee_id === auth.user.id || memberIds.includes(auth.user.id));
     return {
       id: row.id,
       boardId: row.board_id,
@@ -460,6 +728,13 @@ export class TaskService {
       recurrence: cleanRecurrence(parseJson<Recurrence | null>(row.recurrence, null)),
       seriesId: row.series_id,
       progressFromChecklist: row.progress_from_checklist !== 0,
+      risk: row.risk,
+      riskNote: row.risk_note,
+      team: more.teams.get(row.team_id ?? 0) ?? null,
+      locations: more.locations.get(row.id) ?? [],
+      members: memberIds.map((id) => more.users.get(id)).filter((u): u is UserRef => !!u).sort((a, c) => a.displayName.localeCompare(c.displayName)),
+      effortHours: row.effort_hours,
+      can: { edit: access.edit, progress: access.edit || (access.own && own), comment: access.comment },
       commentCount: commentCounts ? (commentCounts.get(row.id) ?? 0) : this.s.taskComments.count(row.id),
       unreadComments: (unread ?? this.s.taskComments.unreadCounts(auth.user?.id, [row.id])).get(row.id) ?? 0,
       ...dependencies,
@@ -479,7 +754,8 @@ export class TaskService {
     const ids = rows.map((r) => r.id);
     const commentCounts = this.s.taskComments.counts(ids);
     const unread = this.s.taskComments.unreadCounts(auth.user?.id, ids);
-    return rows.map((r) => this.toDto(auth, r, board, deps, commentCounts, unread));
+    const extras = this.extras(rows);
+    return rows.map((r) => this.toDto(auth, r, board, deps, commentCounts, unread, extras));
   }
 
   /**
@@ -502,7 +778,7 @@ export class TaskService {
       return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     };
     const lines = [
-      ['Titel', 'Spalte', 'Status', 'Fortschritt %', 'Verantwortlich', 'Beginn', 'Fällig', 'Überfällig', 'Priorität', 'Stichwörter', 'Checkliste', 'Wartet auf', 'Beschreibung', 'Nachrichten'].map(tr),
+      ['Titel', 'Spalte', 'Status', 'Fortschritt %', 'Verantwortlich', 'Beginn', 'Fällig', 'Überfällig', 'Priorität', 'Stichwörter', 'Checkliste', 'Wartet auf', 'Beschreibung', 'Nachrichten', 'Mitwirkende', 'Team', 'Standorte', 'Risiko', 'Aufwand (Std.)'].map(tr),
       ...tasks.map((t) => [
         t.title,
         buckets.get(t.bucket) ?? t.bucket,
@@ -518,6 +794,11 @@ export class TaskService {
         t.predecessors.map((p) => p.title).join(', '),
         t.notes.replace(/\s+/g, ' ').trim(),
         t.commentCount,
+        t.members.map((m) => m.displayName).join(', '),
+        t.team?.name ?? '',
+        t.locations.map((l) => l.name).join(', '),
+        t.risk ? tr(RISK_LABELS[t.risk]) : '',
+        t.effortHours ?? '',
       ]),
     ];
     const name = board.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'plan';
@@ -530,7 +811,24 @@ export class TaskService {
   /** Aufgaben über Bereiche hinweg – für „Meine Aufgaben“ und Makros. */
   query(
     auth: AuthContext,
-    filter: { assignee?: 'me' | number; status?: TaskRow['status'] | 'open-all'; dueFrom?: string; dueBefore?: string; spanFrom?: string; spanTo?: string; spaceKey?: string; boardId?: number; pageId?: number; limit?: number },
+    filter: {
+      /** verantwortlich oder mitwirkend */
+      assignee?: 'me' | number;
+      /** Aufgaben der eigenen Teams, für die noch niemand verantwortlich ist */
+      teamOpen?: boolean;
+      teamId?: number;
+      locationId?: number;
+      risk?: Risk;
+      status?: TaskRow['status'] | 'open-all';
+      dueFrom?: string;
+      dueBefore?: string;
+      spanFrom?: string;
+      spanTo?: string;
+      spaceKey?: string;
+      boardId?: number;
+      pageId?: number;
+      limit?: number;
+    },
   ): TaskDto[] {
     this.s.perms.requireUser(auth);
     const spaceIds = filter.spaceKey ? [this.s.spaces.requireViewable(auth, filter.spaceKey).id] : this.s.perms.viewableSpaceIds(auth);
@@ -546,8 +844,26 @@ export class TaskService {
       params.push(filter.pageId);
     }
     if (filter.assignee !== undefined) {
-      where.push('t.assignee_id = ?');
-      params.push(filter.assignee === 'me' ? (auth.user?.id ?? 0) : filter.assignee);
+      const who = filter.assignee === 'me' ? (auth.user?.id ?? 0) : filter.assignee;
+      where.push('(t.assignee_id = ? OR EXISTS (SELECT 1 FROM task_members m WHERE m.task_id = t.id AND m.user_id = ?))');
+      params.push(who, who);
+    }
+    if (filter.teamOpen) {
+      if (!auth.groupIds.length) return [];
+      where.push(`t.assignee_id IS NULL AND t.team_id IN (SELECT id FROM groups WHERE is_team = 1 AND id IN (${auth.groupIds.map(() => '?').join(',')}))`);
+      params.push(...auth.groupIds);
+    }
+    if (filter.teamId) {
+      where.push('t.team_id = ?');
+      params.push(filter.teamId);
+    }
+    if (filter.locationId) {
+      where.push('EXISTS (SELECT 1 FROM task_locations l WHERE l.task_id = t.id AND l.location_id = ?)');
+      params.push(filter.locationId);
+    }
+    if (filter.risk !== undefined) {
+      where.push('t.risk = ?');
+      params.push(filter.risk);
     }
     if (filter.status === 'open-all') where.push("t.status != 'done'");
     else if (filter.status) {
@@ -607,13 +923,14 @@ export class TaskService {
     const ids = rows.map((r) => r.id);
     const commentCounts = this.s.taskComments.counts(ids);
     const unread = this.s.taskComments.unreadCounts(auth.user?.id, ids);
-    return rows.map((r) => this.toDto(auth, r, boards.get(r.board_id), deps, commentCounts, unread));
+    const extras = this.extras(rows);
+    return rows.map((r) => this.toDto(auth, r, boards.get(r.board_id), deps, commentCounts, unread, extras));
   }
 
   create(auth: AuthContext, boardId: number, input: TaskInput, options: { notify?: boolean; seriesId?: number | null; seriesDay?: number } = {}): TaskDto {
     const board = this.boardRow(boardId);
     const space = this.spaceOf(board);
-    this.s.perms.requireSpace(auth, space, 'edit');
+    this.requireAccess(auth, board, 'edit');
     const title = (input.title ?? '').trim();
     if (!title) throw badRequest('Bitte einen Titel für die Aufgabe angeben');
     const buckets = parseJson<Bucket[]>(board.buckets, DEFAULT_BUCKETS);
@@ -660,6 +977,9 @@ export class TaskService {
         options.seriesId ?? null,
         fromChecklist ? 1 : 0,
       );
+      // Ohne eigene Angabe (Schnellerfassung, Schnittstelle) übernimmt die Aufgabe das Team des Plans. Es gilt auch
+      // dann, wenn die Gruppe das Häkchen „Team“ inzwischen verloren hat.
+      this.applyResources(this.taskRow(res.lastInsertRowid), input.teamId === undefined ? { ...input, teamId: board.team_id } : input, space, board.team_id);
       const created = this.taskRow(res.lastInsertRowid);
       if (!input.predecessors?.length) return created;
       this.s.taskDependencies.setPredecessors(auth, created, input.predecessors);
@@ -673,15 +993,78 @@ export class TaskService {
       target: { type: 'task', id: task.id, label: task.title },
       data: { board: board.name, assignee: task.assignee_id },
     });
-    if (options.notify !== false) this.notifyAssignee(auth, task, board, space.key);
+    if (options.notify !== false) {
+      this.notifyAssignee(auth, task, board, space.key);
+      this.notifyMembers(auth, task, board, space.key, this.memberIds(task.id));
+    }
     return this.toDto(auth, task, board);
+  }
+
+  private memberIds(taskId: number): number[] {
+    return this.s.db.all<{ user_id: number }>('SELECT user_id FROM task_members WHERE task_id = ?', taskId).map((m) => m.user_id);
+  }
+
+  /** Risiko, Team, Aufwand, Standorte und Mitwirkende – nur, was angegeben ist. In einer Transaktion aufrufen. */
+  private applyResources(row: TaskRow, input: TaskInput, space: SpaceRow, planTeam: number | null = null): void {
+    const risk = input.risk !== undefined && RISKS.includes(input.risk) ? input.risk : row.risk;
+    const teamId = input.teamId === undefined ? row.team_id : this.s.planner.validTeam(input.teamId, input.teamId === planTeam ? planTeam : row.team_id);
+    const effort = input.effortHours === undefined ? row.effort_hours : cleanEffort(input.effortHours);
+    this.s.db.run(
+      'UPDATE tasks SET risk = ?, risk_note = ?, team_id = ?, effort_hours = ? WHERE id = ?',
+      risk,
+      input.riskNote === undefined ? row.risk_note : input.riskNote.trim().slice(0, 500),
+      teamId,
+      effort,
+      row.id,
+    );
+    if (input.locationIds !== undefined) this.s.planner.setLocations('task', row.id, this.s.planner.validLocations(input.locationIds));
+    const assignee = this.s.db.value<number>('SELECT assignee_id FROM tasks WHERE id = ?', row.id);
+    if (input.memberIds !== undefined) {
+      const current = new Set(this.memberIds(row.id));
+      const wanted = [...new Set(input.memberIds)].filter((id) => id !== assignee);
+      if (wanted.length > MAX_MEMBERS) throw badRequest(`Höchstens ${MAX_MEMBERS} Mitwirkende`);
+      this.s.db.run('DELETE FROM task_members WHERE task_id = ?', row.id);
+      // Neue werden geprüft; wer schon dabei war, darf bleiben, auch wenn der Zugriff inzwischen fehlt
+      for (const id of wanted) this.s.db.run('INSERT INTO task_members (task_id, user_id) VALUES (?, ?)', row.id, current.has(id) ? id : this.validAssignee(id, space));
+    } else if (assignee) {
+      // Wer die Verantwortung übernimmt, steht nicht zusätzlich bei den Mitwirkenden
+      this.s.db.run('DELETE FROM task_members WHERE task_id = ? AND user_id = ?', row.id, assignee);
+    }
+  }
+
+  private notifyMembers(auth: AuthContext, task: TaskRow, board: BoardRow, spaceKey: string, userIds: number[]): void {
+    for (const userId of userIds) {
+      if (userId === auth.user?.id) continue;
+      this.s.notifications.push({
+        userId,
+        type: 'task.assigned',
+        actorId: auth.user?.id ?? null,
+        spaceId: board.space_id,
+        pageId: task.page_id,
+        title: `Du wirkst an einer Aufgabe mit: ${task.title}`,
+        body: task.due_date ? `Fälligkeitsdatum: ${task.due_date}` : '',
+        link: `/s/${encodeURIComponent(spaceKey)}/tasks?board=${board.id}&task=${task.id}`,
+      });
+    }
+  }
+
+  /** Mit der Projektrolle „Nur eigene Aufgaben“: ausschließlich Stand und Haken der eigenen Aufgabe. */
+  private requireOwnChange(auth: AuthContext, row: TaskRow, board: BoardRow, access: ProjectAccess, input: TaskInput): void {
+    if (!access.own || !this.isOwn(auth, row)) this.requireAccess(auth, board, 'edit');
+    const foreign = (Object.keys(input) as (keyof TaskInput)[]).filter((key) => input[key] !== undefined && !OWN_FIELDS.has(key));
+    const texts = (items: ChecklistItem[]) => JSON.stringify(items.map((i) => i.text));
+    if (foreign.length || (input.checklist && texts(cleanChecklist(input.checklist)) !== texts(parseJson<ChecklistItem[]>(row.checklist, [])))) {
+      throw forbidden('Mit der Projektrolle „Nur eigene Aufgaben“ lassen sich nur Status, Spalte, Fortschritt und die Haken der Checkliste ändern');
+    }
   }
 
   update(auth: AuthContext, id: number, input: TaskInput): TaskDto {
     const row = this.taskRow(id);
     const board = this.boardRow(row.board_id);
     const space = this.spaceOf(board);
-    this.s.perms.requireSpace(auth, space, 'edit');
+    const access = this.requireAccess(auth, board, 'view');
+    if (!access.edit) this.requireOwnChange(auth, row, board, access, input);
+    const membersBefore = this.memberIds(id);
     const buckets = parseJson<Bucket[]>(board.buckets, DEFAULT_BUCKETS);
     const doneBucket = buckets.length > 1 ? buckets[buckets.length - 1].id : null;
     const bucketGiven = input.bucket !== undefined && buckets.some((b) => b.id === input.bucket);
@@ -740,6 +1123,7 @@ export class TaskService {
         now,
         id,
       );
+      this.applyResources(row, input, space);
       if (input.predecessors) this.s.taskDependencies.setPredecessors(auth, row, input.predecessors);
       if (!board.auto_schedule) return;
       // Mit automatischer Planung bleibt der Plan frei von Konflikten: Neue Vorgängerinnen, geänderte Termine oder
@@ -768,6 +1152,7 @@ export class TaskService {
       });
     }
     if (updated.assignee_id && updated.assignee_id !== row.assignee_id) this.notifyAssignee(auth, updated, board, space.key);
+    this.notifyMembers(auth, updated, board, space.key, this.memberIds(id).filter((uid) => !membersBefore.includes(uid)));
     // Neu lesen: Beim Erledigen kann die Wiederholung an die Folgeaufgabe übergegangen sein.
     return this.toDto(auth, this.taskRow(id), board);
   }
@@ -795,7 +1180,8 @@ export class TaskService {
   move(auth: AuthContext, id: number, bucket: string, index: number): TaskDto {
     const row = this.taskRow(id);
     const board = this.boardRow(row.board_id);
-    this.s.perms.requireSpace(auth, this.spaceOf(board), 'edit');
+    const access = this.requireAccess(auth, board, 'view');
+    if (!access.edit && !(access.own && this.isOwn(auth, row))) this.requireAccess(auth, board, 'edit');
     const buckets = parseJson<Bucket[]>(board.buckets, DEFAULT_BUCKETS);
     const target = buckets.some((b) => b.id === bucket) ? bucket : row.bucket;
     const others = this.s.db
@@ -850,7 +1236,7 @@ export class TaskService {
     const seriesId = task.series_id ?? task.id;
     const buckets = parseJson<Bucket[]>(board.buckets, DEFAULT_BUCKETS);
     try {
-      this.create(
+      const created = this.create(
         this.s.perms.system(),
         board.id,
         {
@@ -868,6 +1254,11 @@ export class TaskService {
         },
         { notify: false, seriesId, seriesDay: day },
       );
+      // Risiko, Team, Aufwand, Standorte und Mitwirkende gehören zur Serie – direkt kopiert, damit eine inzwischen
+      // ungültige Angabe die Folgeaufgabe nicht verhindert
+      this.s.db.run('UPDATE tasks SET (risk, risk_note, team_id, effort_hours) = (SELECT risk, risk_note, team_id, effort_hours FROM tasks WHERE id = ?) WHERE id = ?', task.id, created.id);
+      this.s.db.run('INSERT INTO task_members (task_id, user_id) SELECT ?, user_id FROM task_members WHERE task_id = ?', created.id, task.id);
+      this.s.db.run('INSERT INTO task_locations (task_id, location_id) SELECT ?, location_id FROM task_locations WHERE task_id = ?', created.id, task.id);
       this.s.db.run('UPDATE tasks SET recurrence = NULL, series_id = ? WHERE id = ?', seriesId, task.id);
     } catch (err) {
       this.s.log.warn({ err, task: task.id }, 'Nächste wiederkehrende Aufgabe konnte nicht angelegt werden');
@@ -954,7 +1345,14 @@ export class TaskService {
   /** Anzahl offener Aufgaben des Benutzers (Navigation). */
   openForUser(auth: AuthContext): number {
     if (!auth.user) return 0;
-    return this.s.db.value<number>("SELECT COUNT(*) FROM tasks WHERE assignee_id = ? AND status != 'done' AND deleted_at IS NULL", auth.user.id) ?? 0;
+    return (
+      this.s.db.value<number>(
+        `SELECT COUNT(*) FROM tasks WHERE status != 'done' AND deleted_at IS NULL
+            AND (assignee_id = ? OR EXISTS (SELECT 1 FROM task_members m WHERE m.task_id = tasks.id AND m.user_id = ?))`,
+        auth.user.id,
+        auth.user.id,
+      ) ?? 0
+    );
   }
 
   /** Verantwortlich kann nur sein, wer den Bereich sehen darf – sonst verrät die Benachrichtigung Interna. */
@@ -987,6 +1385,21 @@ export class TaskService {
       link: `/s/${encodeURIComponent(spaceKey)}/tasks?board=${board.id}&task=${task.id}`,
     });
   }
+}
+
+const RISK_LABELS = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' } as const;
+
+function cleanEffort(value: number | null): number | null {
+  if (value === null) return null;
+  if (!Number.isFinite(value) || value < 0 || value > 100_000) throw badRequest('Der Aufwand muss zwischen 0 und 100.000 Stunden liegen');
+  return Math.round(value * 100) / 100;
+}
+
+function targetState(board: { targetDate: string | null; counts: { total: number; done: number } }, latestOpenDue: string | null): ProjectDto['summary']['targetState'] {
+  if (!board.targetDate) return 'none';
+  if (board.counts.total > 0 && board.counts.total === board.counts.done) return 'ok';
+  if (board.targetDate < localDay()) return 'late';
+  return latestOpenDue && latestOpenDue > board.targetDate ? 'atRisk' : 'ok';
 }
 
 function clamp(value: number): number {

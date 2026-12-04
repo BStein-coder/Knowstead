@@ -27,6 +27,10 @@ import { PageLinkService } from './modules/pages/links.ts';
 import { TaskDependencyService } from './modules/tasks/dependencies.ts';
 import { TaskTrashService } from './modules/tasks/trash.ts';
 import { TaskCommentService } from './modules/tasks/comments.ts';
+import { ProjectAccessService } from './modules/tasks/access.ts';
+import { PlannerService } from './modules/tasks/planner.ts';
+import { WorkloadService } from './modules/tasks/workload.ts';
+import { AccessInspector } from './modules/tasks/inspect.ts';
 import { AnalyticsService } from './modules/analytics/service.ts';
 import { ReadConfirmationService } from './modules/reads/service.ts';
 import { ApprovalWorkflowService } from './modules/review/workflow.ts';
@@ -105,6 +109,13 @@ export interface Services {
   taskDependencies: TaskDependencyService;
   taskTrash: TaskTrashService;
   taskComments: TaskCommentService;
+  /** Rechte in Plänen: Bereichsrolle und Projektrolle */
+  projectAccess: ProjectAccessService;
+  /** Standorte, Teams und Wochenstunden */
+  planner: PlannerService;
+  workload: WorkloadService;
+  /** „Anwender prüfen“ in der Administration */
+  inspector: AccessInspector;
   analytics: AnalyticsService;
   reads: ReadConfirmationService;
   approvals: ApprovalWorkflowService;
@@ -312,6 +323,10 @@ function initServices(s: Services, log: Logger): void {
   s.taskDependencies = new TaskDependencyService(s);
   s.taskTrash = new TaskTrashService(s);
   s.taskComments = new TaskCommentService(s);
+  s.projectAccess = new ProjectAccessService(s);
+  s.planner = new PlannerService(s);
+  s.workload = new WorkloadService(s);
+  s.inspector = new AccessInspector(s);
   s.analytics = new AnalyticsService(s);
   s.reads = new ReadConfirmationService(s);
   s.approvals = new ApprovalWorkflowService(s);

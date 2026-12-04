@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, KeyRound, Search, Send, Trash2, Unlock, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { Bot, KeyRound, Search, Send, Trash2, Unlock, UserCheck, UserPlus, UserSearch, Users, UserX } from 'lucide-react';
 import { api } from '../../api/client';
 import type { ApiToken, Group, Paged, User } from '../../api/types';
 import { useGroups } from '../../api/hooks';
@@ -270,6 +270,11 @@ function UserDetailDialog({ id, onClose, onChanged }: { id: number; onClose: () 
             {t('adminUsers.created')} <Time value={u.createdAt} mode="date" /> · {t('adminUsers.lastLogin')} <Time value={u.lastLoginAt} /> · {t('adminUsers.sessions', { n: data.sessions })}
           </div>
         </div>
+        {me?.isAdmin && (
+          <Link to={`/admin/access?user=${u.id}`} className="btn btn-sm" onClick={onClose}>
+            <UserSearch size={14} aria-hidden="true" /> {t('planning.access.fromUser')}
+          </Link>
+        )}
         <Link to={`/people/${encodeURIComponent(u.username)}`} className="btn btn-sm" onClick={onClose}>
           {t('adminUsers.profile')}
         </Link>

@@ -26,6 +26,7 @@ import { searchRoutes } from './modules/search/routes.ts';
 import { reviewRoutes } from './modules/review/routes.ts';
 import { aiRoutes } from './modules/ai/routes.ts';
 import { taskRoutes } from './modules/tasks/routes.ts';
+import { plannerRoutes } from './modules/tasks/planner-routes.ts';
 import { templateRoutes } from './modules/templates/routes.ts';
 import { adminRoutes } from './modules/admin/routes.ts';
 import { mailRoutes } from './modules/mail/routes.ts';
@@ -232,6 +233,7 @@ export async function buildApp(config: Config, options: BuildOptions = {}): Prom
   await reviewRoutes(app, s);
   await aiRoutes(app, s);
   await taskRoutes(app, s);
+  await plannerRoutes(app, s);
   await templateRoutes(app, s);
   await adminRoutes(app, s);
   await mailRoutes(app, s);

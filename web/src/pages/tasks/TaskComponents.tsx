@@ -1,39 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Repeat, AlertTriangle, CalendarClock, CheckSquare, Flag, Link2, MessageSquare, Plus, Square, Trash2, UserRound, X } from 'lucide-react';
+import { Repeat, CheckSquare, Link2, MessageSquare, Plus, Square, Trash2, X } from 'lucide-react';
 import { api } from '../../api/client';
-import type { TaskRecurrence, Board, ChecklistItem, Task, TaskDependencyInput, TaskPriority, TaskStatus, UserRef } from '../../api/types';
-import { localeTag, useI18n, type Locale } from '../../i18n';
+import type { TaskRecurrence, Board, ChecklistItem, LocationRef, Risk, Task, TaskDependencyInput, TaskPriority, TaskStatus, TeamRef, UserRef } from '../../api/types';
+import { useI18n } from '../../i18n';
 import { useToast } from '../../lib/toast';
 import { useDialogs } from '../../lib/dialogs';
-import { localDay } from '../../lib/utils';
-import { Avatar, Badge, Button, Field, IconButton, Input, Modal, Popover, Select, Switch, Textarea, cx } from '../../components/ui';
-import { PagePicker, TagInput, useUserSearch } from '../../components/Pickers';
+import { Alert, Badge, Button, Field, IconButton, Input, Modal, Select, Switch, Textarea, cx } from '../../components/ui';
+import { PagePicker, TagInput } from '../../components/Pickers';
 import { BlockedBadge, DependencyBadge, DependencyEditor } from './TaskDependencies';
 import { TaskChat } from './TaskChat';
 import { TaskCheck } from './TaskCheck';
+import { AssigneePicker, DueBadge, PriorityBadge, TaskPeople } from './TaskBasics';
+import { LocationBadge, LocationField, PeopleField, RiskBadge, RiskFields, TeamBadge, TeamField } from './PlannerFields';
 
-export const PRIORITY_COLORS: Record<TaskPriority, string> = { low: 'gray', normal: 'blue', high: 'yellow', urgent: 'red' };
-
-/** Fälligkeit in Kurzform – „14. Okt.“ bzw. “14 Oct”, je nach Sprache der Oberfläche */
-export function formatDue(date: string | null, locale: Locale): string {
-  if (!date) return '';
-  const d = new Date(`${date}T00:00:00`);
-  return d.toLocaleDateString(localeTag(locale), { day: '2-digit', month: 'short' });
-}
-
-/** Fälligkeitsangabe: rot bei Überfälligkeit, gelb bei „heute/morgen“. */
-export function DueBadge({ task }: { task: Pick<Task, 'dueDate' | 'status' | 'overdue'> }) {
-  const { t, locale } = useI18n();
-  if (!task.dueDate) return null;
-  const color = task.status === 'done' ? 'gray' : task.overdue ? 'red' : task.dueDate === localDay() || task.dueDate === localDay(1) ? 'yellow' : 'gray';
-  return (
-    <Badge color={color} title={t('tasks.due')}>
-      {task.overdue && task.status !== 'done' ? <AlertTriangle size={11} /> : <CalendarClock size={11} />} {formatDue(task.dueDate, locale)}
-    </Badge>
-  );
-}
+export { AssigneePicker, DueBadge, PRIORITY_COLORS, PriorityBadge, TaskPeople, formatDue } from './TaskBasics';
 
 /** Anzahl der Nachrichten im Chat – mit Punkt und anderer Farbe, solange für mich etwas ungelesen ist. */
 export function ChatBadge({ task }: { task: Task }) {
@@ -46,16 +28,6 @@ export function ChatBadge({ task }: { task: Task }) {
       <MessageSquare size={11} aria-hidden="true" /> {task.commentCount}
       {unread > 0 && <span className="chat-unread-dot" aria-hidden="true" />}
       <span className="sr-only">{label}</span>
-    </Badge>
-  );
-}
-
-export function PriorityBadge({ priority }: { priority: TaskPriority }) {
-  const { t } = useI18n();
-  if (priority === 'normal') return null;
-  return (
-    <Badge color={PRIORITY_COLORS[priority]}>
-      <Flag size={11} /> {t(`tasks.priorities.${priority}`)}
     </Badge>
   );
 }
@@ -130,6 +102,7 @@ export function TaskCard({
       )}
       <div className="task-card-meta">
         <PriorityBadge priority={task.priority} />
+        <RiskBadge risk={task.risk} note={task.riskNote} />
         <DueBadge task={task} />
         <BlockedBadge task={task} />
         <DependencyBadge task={task} />
@@ -139,13 +112,15 @@ export function TaskCard({
           </Badge>
         )}
         <ChatBadge task={task} />
+        <TeamBadge team={task.team} />
+        <LocationBadge locations={task.locations} />
         {task.page && (
           <span className="muted" title={task.page.title}>
             <Link2 size={12} />
           </span>
         )}
         <span className="spacer" />
-        {task.assignee ? <Avatar user={task.assignee} size={22} title={task.assignee.displayName} /> : <UserRound size={16} className="faint" />}
+        <TaskPeople task={task} />
       </div>
     </article>
   );
@@ -232,65 +207,6 @@ export function BulkBar({ board, ids, onDone, onCancel }: { board: Board; ids: n
   );
 }
 
-/* ------------------------------ Personenauswahl ------------------------------ */
-
-export function AssigneePicker({ value, onChange }: { value: UserRef | null; onChange: (user: UserRef | null) => void }) {
-  const { t } = useI18n();
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const { data } = useUserSearch(q);
-  if (value && !open) {
-    return (
-      <div className="subject-row">
-        <Avatar user={value} size={24} />
-        <span className="grow truncate">{value.displayName}</span>
-        <IconButton icon={X} label={t('common.remove')} onClick={() => onChange(null)} />
-        <Button size="sm" onClick={() => setOpen(true)}>
-          {t('common.edit')}
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <div ref={ref}>
-      <Input
-        icon={UserRound}
-        value={q}
-        autoFocus={open}
-        placeholder={t('tasks.assigneePlaceholder')}
-        onChange={(e) => {
-          setQ(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-      />
-      <Popover anchor={ref.current} open={open && (data?.length ?? 0) > 0} onClose={() => setOpen(false)} matchWidth>
-        <div className="picker-list">
-          {(data ?? []).map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              className="picker-item"
-              onClick={() => {
-                onChange(u);
-                setQ('');
-                setOpen(false);
-              }}
-            >
-              <Avatar user={u} size={24} />
-              <span className="grow">
-                <div>{u.displayName}</div>
-                <div className="picker-sub">@{u.username}</div>
-              </span>
-            </button>
-          ))}
-        </div>
-      </Popover>
-    </div>
-  );
-}
-
 /* ------------------------------ Aufgaben-Dialog ------------------------------ */
 
 interface TaskDialogProps {
@@ -327,6 +243,13 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
   const [page, setPage] = useState<{ id: number; title: string } | null>(task?.page ?? null);
   const [newItem, setNewItem] = useState('');
   const [repeat, setRepeat] = useState<string>(task?.recurrence ? `${task.recurrence.freq}:${task.recurrence.interval}` : '');
+  const [members, setMembers] = useState<UserRef[]>(task?.members ?? []);
+  // Neue Aufgaben starten mit dem Team des Plans
+  const [team, setTeam] = useState<TeamRef | null>(task ? task.team : board.team);
+  const [locations, setLocations] = useState<LocationRef[]>(task?.locations ?? []);
+  const [risk, setRisk] = useState<Risk>(task?.risk ?? '');
+  const [riskNote, setRiskNote] = useState(task?.riskNote ?? '');
+  const [effort, setEffort] = useState(task?.effortHours === null || task?.effortHours === undefined ? '' : String(task.effortHours));
   const initialPredecessors = (task?.predecessors ?? []).map((p) => ({ taskId: p.taskId, type: p.type, lagDays: p.lagDays }));
   const [predecessors, setPredecessors] = useState<TaskDependencyInput[]>(initialPredecessors);
   // Aufgaben des Plans für die Auswahl der Vorgängerinnen (meist schon im Cache der Planansicht)
@@ -349,8 +272,24 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
     void qc.invalidateQueries({ queryKey: ['me'] });
   };
 
+  // Ohne Bearbeitungsrecht bleibt der Dialog lesend. Die Projektrolle „Nur eigene Aufgaben“ darf den Stand pflegen.
+  const readOnly = task ? !task.can.edit : !board.canEdit;
+  const ownOnly = !!task && !task.can.edit && task.can.progress;
+  const trackLocked = readOnly && !ownOnly;
+  const effortValue = effort.trim() === '' ? null : Number(effort.replace(',', '.'));
+  const effortInvalid = effortValue !== null && !(effortValue >= 0 && effortValue <= 100000);
+
+  /** Nur der Stand: Status, Spalte, Fortschritt und die Haken – und davon nur, was sich geändert hat. */
+  const trackingChanges = (current: Task) => ({
+    ...(status !== current.status ? { status } : {}),
+    ...(column !== current.bucket ? { bucket: column } : {}),
+    ...(!current.progressFromChecklist && progress !== current.progress ? { progress } : {}),
+    ...(JSON.stringify(checklist) !== JSON.stringify(current.checklist) ? { checklist } : {}),
+  });
+
   const save = useMutation({
     mutationFn: () => {
+      if (ownOnly) return api.patch<Task>(`/api/v1/tasks/${task.id}`, trackingChanges(task));
       const body = {
         title,
         notes,
@@ -365,6 +304,12 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
         labels,
         checklist,
         recurrence: repeat ? { freq: repeat.split(':')[0] as TaskRecurrence['freq'], interval: Number(repeat.split(':')[1]) || 1 } : null,
+        memberIds: members.map((m) => m.id),
+        teamId: team?.id ?? null,
+        locationIds: locations.map((l) => l.id),
+        risk,
+        riskNote,
+        effortHours: effortValue,
         // Nur bei Änderung senden – sonst würde die automatische Planung unnötig neu rechnen
         ...(JSON.stringify(predecessors) !== JSON.stringify(initialPredecessors) ? { predecessors } : {}),
         // Nur bei Änderung senden: Eine für mich unsichtbare verknüpfte Seite bleibt so erhalten.
@@ -395,7 +340,6 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
     }
   };
 
-  const readOnly = !board.canEdit;
   // Der Beginn darf nicht nach der Fälligkeit liegen (der Server lehnt es ebenfalls ab)
   const datesInvalid = !!startDate && !!dueDate && startDate > dueDate;
 
@@ -417,8 +361,8 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          {!readOnly && (
-            <Button variant="primary" loading={save.isPending} disabled={!title.trim() || datesInvalid} onClick={() => save.mutate()}>
+          {(!readOnly || ownOnly) && (
+            <Button variant="primary" loading={save.isPending} disabled={!title.trim() || (!ownOnly && (datesInvalid || effortInvalid))} onClick={() => save.mutate()}>
               {task ? t('common.save') : t('tasks.create')}
             </Button>
           )}
@@ -430,16 +374,17 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
         className="task-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (title.trim() && !readOnly && !datesInvalid) save.mutate();
+          if (title.trim() && (ownOnly || (!readOnly && !datesInvalid && !effortInvalid))) save.mutate();
         }}
       >
         <Input className="task-title-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('tasks.titlePlaceholder')} autoFocus disabled={readOnly} />
+        {ownOnly && <Alert variant="info">{t('planning.ownOnlyHint')}</Alert>}
         <div className="task-form-grid">
           <Field label={t('tasks.assignee')}>
-            <AssigneePicker value={assignee} onChange={setAssignee} />
+            <AssigneePicker value={assignee} onChange={setAssignee} disabled={readOnly} />
           </Field>
           <Field label={t('tasks.bucket')}>
-            <Select value={column} onChange={(e) => setColumn(e.target.value)} disabled={readOnly}>
+            <Select value={column} onChange={(e) => setColumn(e.target.value)} disabled={trackLocked}>
               {board.buckets.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -474,7 +419,7 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
             </Select>
           </Field>
           <Field label={t('tasks.status')}>
-            <Select value={status} onChange={(e) => setStatus(e.target.value as TaskStatus)} disabled={readOnly}>
+            <Select value={status} onChange={(e) => setStatus(e.target.value as TaskStatus)} disabled={trackLocked}>
               {(['open', 'doing', 'done'] as const).map((st) => (
                 <option key={st} value={st}>
                   {t(`tasks.statuses.${st}`)}
@@ -491,7 +436,7 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
             step={10}
             value={progressFromChecklist ? checklistProgress : progress}
             onChange={(e) => setProgress(Number(e.target.value))}
-            disabled={readOnly || progressFromChecklist}
+            disabled={trackLocked || progressFromChecklist}
             className="range"
           />
         </Field>
@@ -503,6 +448,18 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
           label={t('tasks.progressFromChecklist')}
           description={checklist.length ? t('tasks.progressFromChecklistDone', { done: checklistDone, total: checklist.length }) : t('tasks.progressFromChecklistEmpty')}
         />
+        <fieldset className="task-planning">
+          <legend>{t('planning.section')}</legend>
+          <PeopleField label={t('planning.members')} value={members} onChange={setMembers} disabled={readOnly} exclude={assignee ? [assignee.id] : []} help={readOnly ? undefined : t('planning.membersHelp')} />
+          <div className="task-form-grid">
+            <TeamField value={team} onChange={setTeam} disabled={readOnly} />
+            <Field label={t('planning.effort')} error={effortInvalid ? t('planning.effortInvalid') : undefined} help={t('planning.effortHelp')}>
+              <Input type="number" min={0} max={100000} step={0.5} inputMode="decimal" value={effort} onChange={(e) => setEffort(e.target.value)} disabled={readOnly} />
+            </Field>
+            <RiskFields risk={risk} note={riskNote} onRisk={setRisk} onNote={setRiskNote} disabled={readOnly} />
+          </div>
+          <LocationField value={locations} onChange={setLocations} disabled={readOnly} />
+        </fieldset>
         <Field label={t('tasks.notes')}>
           <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('tasks.notesPlaceholder')} disabled={readOnly} />
         </Field>
@@ -515,7 +472,7 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
                   className="icon-btn"
                   onClick={() => setChecklist(checklist.map((c, x) => (x === i ? { ...c, done: !c.done } : c)))}
                   aria-label={item.done ? t('tasks.uncheck') : t('tasks.check')}
-                  disabled={readOnly}
+                  disabled={trackLocked}
                 >
                   {item.done ? <CheckSquare size={16} /> : <Square size={16} />}
                 </button>
@@ -562,10 +519,25 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
         </Field>
         <div className="task-form-grid">
           <Field label={t('tasks.labels')}>
-            <TagInput value={labels} onChange={setLabels} placeholder={t('tasks.labelsPlaceholder')} suggestions={labelSuggestions} />
+            {readOnly ? (
+              <div className="planning-multi">
+                {labels.map((label) => (
+                  <span key={label} className="chip">
+                    {label}
+                  </span>
+                ))}
+                {!labels.length && <span className="faint">—</span>}
+              </div>
+            ) : (
+              <TagInput value={labels} onChange={setLabels} placeholder={t('tasks.labelsPlaceholder')} suggestions={labelSuggestions} />
+            )}
           </Field>
           <Field label={t('tasks.page')}>
-            <PagePicker value={page} onChange={(p) => setPage(p ? { id: p.id, title: p.title } : null)} spaceKey={board.spaceKey} placeholder={t('tasks.pagePlaceholder')} />
+            {readOnly ? (
+              <span className={page ? undefined : 'faint'}>{page?.title ?? '—'}</span>
+            ) : (
+              <PagePicker value={page} onChange={(p) => setPage(p ? { id: p.id, title: p.title } : null)} spaceKey={board.spaceKey} placeholder={t('tasks.pagePlaceholder')} />
+            )}
           </Field>
         </div>
         {task?.page && (

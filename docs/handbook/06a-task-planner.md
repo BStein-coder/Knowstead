@@ -1,14 +1,14 @@
 ---
 title: Task planner
 icon: ✅
-labels: [tasks, projects, planning, calendar]
+labels: [tasks, projects, planning, calendar, workload, roles]
 ---
 
 # Task planner
 
 <!-- toc -->
 
-The task planner organises work packages in **boards** with columns – similar to Microsoft Planner, deliberately lean: every task has an assignee, a goal (description and checklist), a due date, a priority and progress. Boards belong to a space; whoever may edit there may also plan.
+The task planner organises work packages in **boards** with columns – similar to Microsoft Planner, deliberately lean: every task has an assignee, a goal (description and checklist), a due date, a priority and progress. On request there are also collaborators, team, locations, risk and effort. Boards belong to a space; whoever may edit there may also plan – unless the board is limited to **project roles** (see below).
 
 ## Creating a board
 
@@ -27,6 +27,11 @@ The task planner organises work packages in **boards** with columns – similar 
 | Field | Purpose |
 | --- | --- |
 | **Assignee** | A person with access to the space – they are notified |
+| **Collaborators** | Further people working on the task (up to 20, with access to the space). They are notified, find the task under *My tasks* and share its effort in the workload |
+| **Team** | A group marked as team. New tasks take over the team of the board |
+| **Effort (hours)** | Estimate for the whole task – the basis of the **workload** |
+| **Risk** and **Risk description** | *Low*, *Medium* or *High*; shown as a badge on the card, the description on hover |
+| **Locations** | One or more from the location list in the administration (up to 20) |
 | **Start / Due** | Period; overdue tasks are marked red |
 | **Priority** | Low, Normal, High, Urgent |
 | **Status and progress** | Open, In progress, Done plus a progress bar in percent. Either by hand on the slider or, with the switch **Progress from the checklist**, automatically from the share of completed items (4 items, 1 done = 25 %) |
@@ -77,13 +82,13 @@ your own messages never count as unread.
 ## Steering and coordinating
 
 - **Drag and drop** moves cards between columns and changes the order. While dragging, the card is dimmed and tilts slightly, the target column lights up and a line shows where the card will land; when dropped it glides into place and the others slide up.
-- **Ticking off on the card**: the circle left of the title completes the task – the tick draws itself, the title is struck through and the card glides into the last column. A second click reopens it (back to the first column). The column counters and the key figures above flash briefly. Only people who may edit in the space see the circle.
+- **Ticking off on the card**: the circle left of the title completes the task – the tick draws itself, the title is struck through and the card glides into the last column. A second click reopens it (back to the first column). The column counters and the key figures above flash briefly. Only people who may change the state of this task see the circle.
 - **Several cards at once**: click them while holding **Ctrl** or **Shift**. A bar appears that sets the assignee, column, due date and priority for all selected cards, marks them done or moves them to the trash (at most 100 at a time).
 - **Live**: if someone else changes something in the same board, it appears without reloading.
 - **Search**: the normal search also finds tasks – by title, description, labels and the **messages in the chat**. The hit opens the card in its board; if the term is in the chat, the hit shows the excerpt with the person's name under *In the chat* and jumps to exactly that message.
 - **Trash**: deleted tasks stay in the space trash and can be restored together with their dependencies. Maintenance removes them after the configured retention time.
-- **Export**: the **Download plan as CSV** icon creates a table with all columns (title, column, status, progress, assignee, dates, priority, labels, checklist, predecessors, description, number of messages) – for meetings and reports.
-- **Filters** at the top: *All*, *Mine*, *Open*, *Overdue*.
+- **Export**: the **Download plan as CSV** icon creates a table with all columns (title, column, status, progress, assignee, dates, priority, labels, checklist, predecessors, description, number of messages, collaborators, team, locations, risk, effort) – for meetings and reports.
+- **Filters** at the top: *All*, *Mine* (assignee or collaborator), *Open*, *Overdue*. As soon as tasks carry teams, locations or risks, selection fields for them are added.
 - **Board, list, timeline or calendar**: the list shows all tasks with column, assignee, due date, priority and progress in a table – handy for meetings. The timeline and the calendar give an overview of the dates (see below).
 - Above the plan are four **key figures**: *Open*, *Due this week*, *Overdue* and *Done this week*. The numbers count up when the plan opens and flash when they change. The line below shows the number of tasks, the **share completed** and the **overdue** tasks.
 
@@ -114,16 +119,69 @@ Under **Projects** (left navigation) you find **all plans** of all spaces you ma
 
 | On the card | Meaning |
 | --- | --- |
-| **Status** | *Planning* (no tasks or nothing started yet), *In progress* or *Completed* (all tasks done) |
+| **Status** | The **project status** set on the board (*Planning*, *In progress*, *Paused*, *Completed*). If it is set to *Automatic*: *Planning* (no tasks or nothing started yet), *In progress* or *Completed* (all tasks done) |
+| **Target date** | Yellow if open tasks are only due after it (*at risk*), red once it has passed |
+| **Badges** | Priority and risk of the project, number of open high-risk tasks, team and locations |
+| **Project leads** | People and teams with the project role *Project lead* |
 | **Ring** | Share of completed tasks; the arc draws itself when the page opens |
 | **Next date** | The earliest open task with a due date – with the distance in days, red if the date has passed |
 | **People** | Whoever has the most tasks first; "+n" for more |
 | **Bottom line** | Completed out of all tasks and the latest due date |
 
-At the top are the key figures *Active*, *Completed*, *On track* (share of running projects without overdue tasks) and *Due this month*. The filters (*All*, *Active*, *Planning*, *Completed*) and the search box narrow the cards; the search looks at plan name, space and description. A click on the card opens the plan. **New plan** first asks for the space and opens the dialog there.
+At the top are the key figures *Active*, *Completed*, *On track* (share of running projects without overdue tasks and without a target date at risk) and *Due this month*. The filters (*All*, *Active*, *Planning*, *Paused*, *Completed*), the selection by team and location and the search box narrow the cards; the search looks at plan name, space, description, team, locations and project leads. A click on the card opens the plan. **New plan** first asks for the space and opens the dialog there.
 
 > [!NOTE]
 > A "project" here is a plan in the task area of a space – the same plans you create there. Plans in spaces you may not see do not appear.
+
+## Project details
+
+Via the **gear icon** of a board (*Edit plan*), the tab **Project** holds what applies to the whole undertaking:
+
+- **Project leads** – people or teams with the role *Project lead*. When you create a board, you are suggested yourself.
+- **Project status** – *Automatic* (derived from the tasks) or by hand *Planning*, *In progress*, *Paused*, *Completed*. Paused and completed boards do not count towards the workload.
+- **Priority**, **Target date**, **Team**, **Locations**, **Risk** with description.
+
+The line below the toolbar of the board shows these details along with your own project role.
+
+## Project roles
+
+In the tab **Roles**, project leads and space administrators give roles to people or groups:
+
+| Role | May |
+| --- | --- |
+| **Project lead** | everything in the board: tasks, project details, columns and roles |
+| **Team member** | create, change, move tasks and move them to the trash |
+| **Own tasks only** | on tasks where they are assignee or collaborator: status, column, progress and the checklist ticks; write in the chat |
+
+**Who may make changes?** decides how the roles take effect:
+
+- **As in the space** (default): whoever may edit in the space plans as usual. Project roles apply **in addition**.
+- **Project roles only**: only people with a project role and the space administrators may make changes. Everyone else with read access watches (and writes in the chat if they may comment in the space).
+
+**Read access to the space** is always required; archived spaces are read-only for everyone. A project role can also let someone take part who may only read in the space. Only space administrators may **delete** boards. Changes to roles are recorded in the audit log; whoever receives a role in person is notified.
+
+## Workload
+
+**Workload** (left navigation) shows per person and calendar week how many hours are planned – in relation to the weekly hours:
+
+- What counts is the **remaining effort** of open tasks (effort × open share). It is spread evenly over **Monday to Friday** between today or the start date and the due date, and evenly over everyone involved. A task with only a start date occupies one working week from then.
+- **Overdue** work counts towards the current week. The current week only has the capacity of its **remaining working days**.
+- The darker the field, the fuller the week; **above 100 %** it is framed in red and carries a warning sign.
+- Tasks **without a date** and **without an effort estimate** are listed separately – they are missing from the weeks.
+- A click on a row shows the tasks behind it. The tab **Teams** sums up the members, including team tasks nobody is assigned to yet.
+
+Without the permission **View workload**, everyone only sees themselves. With it, all people and teams appear; the **totals** also contain tasks from spaces you may not read (otherwise someone would look free who is not) – their titles appear nowhere. Personal spaces only count if you may read them.
+
+> [!NOTE]
+> Knowstead does not know about public holidays, vacation or sick leave. Whoever works less for a longer period gets correspondingly fewer weekly hours.
+
+> [!IMPORTANT]
+> Evaluating the workload of individual people may require the consent of a works council or staff council (in Germany for example under § 87 (1) no. 6 of the Works Constitution Act). Grant the permission **View workload** only after this has been settled.
+
+## Teams, locations and weekly hours
+
+- **Teams** are groups with the box **Team** ticked (Administration → Groups). You maintain the members there; a directory synchronisation also applies to teams.
+- **Locations** and **weekly hours** are maintained under **Administration → Planning** by whoever has the permission **Manage planning**. The default is 40 hours; a different value can be entered per person (part time), `0` means: not available for tasks.
 
 ## Motion
 
@@ -183,7 +241,7 @@ The calendar updates roughly every hour; tasks appear as all-day events with a l
 
 ## My tasks
 
-Under **My tasks** (left navigation, with counter) you see everything assigned to you – across all spaces and grouped by urgency: *Overdue*, *Today*, *Next 7 days*, *Later*, *No due date*. Clicking the circle ticks off the task: the tick draws itself, the title is struck through, the row glides out and the others move up. The same tasks appear in the **calendar** (left navigation) on their due date, and the plans at a glance under **Projects**.
+Under **My tasks** (left navigation, with counter) you see everything assigned to you or that you collaborate on (badge *Collaborating*) – across all spaces and grouped by urgency: *Overdue*, *Today*, *Next 7 days*, *Later*, *No due date*. The tab **Team** appears when one of your teams has open tasks nobody is assigned to yet. Clicking the circle ticks off the task: the tick draws itself, the title is struck through, the row glides out and the others move up. The same tasks appear in the **calendar** (left navigation) on their due date, and the plans at a glance under **Projects**.
 
 ## Showing tasks in pages
 
@@ -193,7 +251,7 @@ With the **Tasks** macro (slash menu `/tasks`, group *Macros*) tasks appear dire
 - **Only linked to this page**,
 - **All** tasks of the board.
 
-Whoever may edit in the board's space can tick off tasks right there and create new ones. Whoever may not see the board's space sees no tasks in the macro.
+Whoever may edit in the board can tick off tasks right there and create new ones. Whoever may not see the board's space sees no tasks in the macro.
 
 ## Review tasks from the review schedule
 

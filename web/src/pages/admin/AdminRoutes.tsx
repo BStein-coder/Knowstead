@@ -18,6 +18,8 @@ import { AdminAudit } from './Audit';
 import { AdminBackups, AdminMaintenance } from './Backups';
 import { AdminAbout } from './About';
 import { AdminSetup } from './Setup';
+import { AdminPlanning } from './Planning';
+import { AdminAccess } from './Access';
 
 export default function AdminRoutes() {
   const { isAdmin, can } = useAuth();
@@ -31,7 +33,9 @@ export default function AdminRoutes() {
           ? '/admin/audit'
           : can('templates.manage')
             ? '/admin/templates'
-            : '/admin/about';
+            : can('planner.manage')
+              ? '/admin/planning'
+              : '/admin/about';
   return (
     <div className="container admin-layout">
       <Routes>
@@ -40,6 +44,8 @@ export default function AdminRoutes() {
         <Route path="users" element={<AdminUsers />} />
         <Route path="groups" element={<AdminGroups />} />
         <Route path="permissions" element={<AdminPermissions />} />
+        <Route path="access" element={isAdmin ? <AdminAccess /> : <Navigate to={fallback} replace />} />
+        <Route path="planning" element={<AdminPlanning />} />
         <Route path="directory" element={<AdminDirectory />} />
         <Route path="sso" element={<AdminSso />} />
         <Route path="ai" element={<AdminAi />} />

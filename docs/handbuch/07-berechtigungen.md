@@ -39,6 +39,8 @@ Globale Rechte werden **Gruppen** zugewiesen (Administration → Gruppen bzw. Be
 | Inhaltsanalyse einsehen | Inhaltsanalyse aller lesbaren Bereiche inklusive Suchbegriffe ohne Treffer |
 | API-Tokens erstellen | Persönliche Zugriffstokens für die REST-API |
 | KI-Funktionen nutzen | KI-Assistent im Editor und auf Seiten (sofern die KI eingerichtet ist) |
+| Planung verwalten | Standorte und Wochenstunden für Aufgaben und Projekte pflegen |
+| Auslastung einsehen | Auslastung aller Personen und Teams sehen (ohne dieses Recht: nur die eigene) |
 
 Die Gruppe **Benutzer** ist Standardgruppe: Neue Konten werden automatisch Mitglied.
 
@@ -58,6 +60,19 @@ Jeder Bereich vergibt Rollen an Benutzer, Gruppen, **alle angemeldeten Benutzer*
 
 > [!NOTE]
 > In **archivierten** Bereichen ist nur noch Lesen, Exportieren und Verwalten möglich.
+
+## Rollen im Plan (Projekt)
+
+Für Aufgabenpläne gibt es zusätzlich **Projektrollen** – *Projektleitung*, *Mitarbeit* und *Nur eigene Aufgaben*. Sie gelten ergänzend zur Bereichsrolle oder, je Plan einstellbar, an ihrer Stelle. Das Leserecht im Bereich ist immer Voraussetzung. Einzelheiten im Kapitel **Aufgabenplaner** unter *Projektrollen*.
+
+## Rollen & Zugriff (Administration)
+
+**Administration → Rollen & Zugriff** ist Administratoren vorbehalten:
+
+- **Rollenübersicht**: Matrix, was die Bereichsrollen und die Projektrollen dürfen, und welche Gruppen die systemweiten Rechte haben.
+- **Anwender prüfen**: Wählst du eine Person, siehst du ihre Gruppen, systemweiten Rechte (mit Herkunft), sichtbaren Bereiche (Rolle und woher), Pläne mit dem, was sie dort darf, und **welche Aufgaben sie sieht** – ihre eigenen, die offenen ihrer Teams oder alles Sichtbare. Auch aus dem Benutzerdialog (**Zugriff prüfen**).
+
+Die Ansicht ist **nur lesend**: Niemand meldet sich als jemand anderes an, und es wird nichts geändert. Verknüpfte Seiten erscheinen nur, wenn du sie selbst lesen darfst; fremde Entwürfe bleiben privat. **Jedes Einsehen steht im Audit-Log.**
 
 ## 3. Einschränkungen je Seite
 

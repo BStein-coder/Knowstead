@@ -53,7 +53,7 @@ test('Projekte: Kennzahlen, nächster Termin, Beteiligte und Sichtbarkeit', asyn
       assert.equal(project.spaceKey, 'OFFEN');
       assert.equal(project.spaceIcon, '🚀');
       assert.deepEqual(project.counts, { total: 0, done: 0, overdue: 0 });
-      assert.deepEqual(project.summary, { doing: 0, nextTask: null, startDate: null, dueDate: null, assignees: [], assigneeCount: 0, updatedAt: null });
+      assert.deepEqual(project.summary, { doing: 0, nextTask: null, startDate: null, dueDate: null, assignees: [], assigneeCount: 0, updatedAt: null, highRisk: 0, targetState: 'none' });
     });
 
     await t.test('Kennzahlen: erledigt, in Arbeit, überfällig, nächster Termin, Beginn und Ende', async () => {

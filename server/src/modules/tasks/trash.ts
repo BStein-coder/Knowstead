@@ -38,7 +38,8 @@ export class TaskTrashService {
   private requireAccess(auth: AuthContext, row: TaskRow, right: 'edit' | 'admin'): SpaceRow {
     const board = this.s.tasks.boardRow(row.board_id);
     const space = this.s.spaces.require(board.space_id);
-    this.s.perms.requireSpace(auth, space, right);
+    if (right === 'admin') this.s.perms.requireSpace(auth, space, 'admin');
+    else this.s.projectAccess.require(auth, board, space, 'edit');
     return space;
   }
 
@@ -51,8 +52,15 @@ export class TaskTrashService {
     this.s.emit(auth, { type: 'task.deleted', spaceId: space.id, target: { type: 'task', id, label: row.title } });
   }
 
+  /** Gelöschte Aufgaben aus den Plänen des Bereichs, in denen die Person bearbeiten darf. */
   list(auth: AuthContext, space: SpaceRow): DeletedTask[] {
-    this.s.perms.requireSpace(auth, space, 'edit');
+    const editable = new Set(
+      this.s.db
+        .all<{ id: number; role_mode: 'space' | 'roles' }>('SELECT id, role_mode FROM task_boards WHERE space_id = ?', space.id)
+        .filter((b) => this.s.projectAccess.of(auth, b, space).edit)
+        .map((b) => b.id),
+    );
+    if (!editable.size) this.s.perms.requireSpace(auth, space, 'edit');
     const rows = this.s.db.all<TaskRow & { board_name: string; dependencies: number }>(
       `SELECT t.*, b.name AS board_name,
               (SELECT COUNT(*) FROM task_dependencies d WHERE d.task_id = t.id OR d.predecessor_id = t.id) AS dependencies
@@ -62,7 +70,7 @@ export class TaskTrashService {
       space.id,
     );
     const users = this.s.users.refs(rows.map((r) => r.deleted_by));
-    return rows.map((r) => ({
+    return rows.filter((r) => editable.has(r.board_id)).map((r) => ({
       id: r.id,
       title: r.title,
       boardId: r.board_id,

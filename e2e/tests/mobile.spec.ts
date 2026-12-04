@@ -21,7 +21,7 @@ test('Seitenleiste über das Menü öffnen und eine Seite aufrufen', async ({ pa
   await expect(sidebar.getByText('Makroseite')).not.toBeInViewport();
 });
 
-for (const path of ['/', '/spaces', '/search?q=Makro', '/tasks', '/profile', '/admin/setup']) {
+for (const path of ['/', '/spaces', '/search?q=Makro', '/tasks', '/projects', '/workload', '/profile', '/admin/setup']) {
   test(`Ansicht ohne Überlauf: ${path}`, async ({ page }, testInfo) => {
     await page.goto(path);
     await ready(page);

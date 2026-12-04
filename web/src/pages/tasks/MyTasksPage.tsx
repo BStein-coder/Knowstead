@@ -10,6 +10,8 @@ import { useFlash, useFlip } from '../../lib/flip';
 import { motionReduced } from '../../lib/motion';
 import { Badge, Button, EmptyState, ErrorView, Loading, PageHeader, Tabs, cx } from '../../components/ui';
 import { ChatBadge, DueBadge, PriorityBadge, TaskDialog } from './TaskComponents';
+import { RiskBadge, TeamBadge } from './PlannerFields';
+import { useAuth } from '../../lib/auth';
 import { CalendarDialog } from './CalendarDialog';
 import { TaskCheck } from './TaskCheck';
 
@@ -25,19 +27,26 @@ function GroupCount({ n, red }: { n: number; red: boolean }) {
   );
 }
 
-/** „Meine Aufgaben“: alles, was mir zugewiesen ist – nach Fälligkeit gruppiert. */
+/** „Meine Aufgaben“: mir zugewiesen oder mit mir als Mitwirkende, dazu offene Aufgaben meiner Teams – nach Fälligkeit gruppiert. */
 export default function MyTasksPage() {
   const { t } = useI18n();
   const toast = useToast();
   const qc = useQueryClient();
-  const [scope, setScope] = useState<'open' | 'done'>('open');
+  const { user } = useAuth();
+  const [scope, setScope] = useState<'open' | 'team' | 'done'>('open');
   const [open, setOpen] = useState<{ task: Task; board: Board } | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['tasks', 'mine', scope],
-    queryFn: () => api.get<{ items: Task[] }>('/api/v1/tasks', { assignee: 'me', status: scope === 'open' ? 'open-all' : 'done', limit: 300 }),
+    queryFn: () => api.get<{ items: Task[] }>('/api/v1/tasks', scope === 'team' ? { teamOpen: true, status: 'open-all', limit: 300 } : { assignee: 'me', status: scope === 'open' ? 'open-all' : 'done', limit: 300 }),
   });
+  // Offene Aufgaben der eigenen Teams ohne verantwortliche Person – der Reiter erscheint, sobald es welche gibt
+  const teamTasks = useQuery({
+    queryKey: ['tasks', 'mine', 'team'],
+    queryFn: () => api.get<{ items: Task[] }>('/api/v1/tasks', { teamOpen: true, status: 'open-all', limit: 300 }),
+  });
+  const teamCount = teamTasks.data?.items.length ?? 0;
 
   // Aufgaben, die gerade abgehakt werden: Haken und Durchstreichen laufen, dann gleitet die Zeile hinaus – erst danach geht die Anfrage los
   const [completing, setCompleting] = useState<number[]>([]);
@@ -122,15 +131,17 @@ export default function MyTasksPage() {
         onChange={setScope}
         items={[
           { value: 'open', label: t('tasks.filters.open') },
+          { value: 'team', label: t('planning.teamTab'), count: teamCount, hidden: teamCount === 0 && scope !== 'team' },
           { value: 'done', label: t('tasks.statuses.done') },
         ]}
       />
+      {scope === 'team' && <p className="muted small">{t('planning.teamTabHelp')}</p>}
       {isLoading ? (
         <Loading />
       ) : error ? (
         <ErrorView error={error} />
       ) : !groups.length ? (
-        <EmptyState icon={CheckCircle2} title={t('tasks.myEmpty')} text={t('tasks.myEmptyHint')} />
+        <EmptyState icon={CheckCircle2} title={scope === 'team' ? t('planning.teamEmpty') : t('tasks.myEmpty')} text={scope === 'team' ? t('planning.teamTabHelp') : t('tasks.myEmptyHint')} />
       ) : (
         <div ref={listRef}>
           {groups.map((group) => (
@@ -153,27 +164,33 @@ export default function MyTasksPage() {
                       <TaskCheck
                         done={showDone}
                         label={`${task.status === 'done' ? t('tasks.reopen') : t('tasks.complete')}: ${task.title}`}
-                        disabled={leaving}
+                        disabled={leaving || !task.can.progress}
                         onToggle={() => check(task)}
                       />
-                      <button type="button" className="my-task-main" onClick={() => void openTask(task)}>
-                        <span className="my-task-title">{task.title}</span>
+                      <div className="my-task-main">
+                        {/* Die Fläche des Titels deckt den ganzen Block; die Verweise darunter liegen darüber – ineinander geschachtelt wäre beides für Hilfstechnik unbedienbar */}
+                        <button type="button" className="my-task-title" onClick={() => void openTask(task)}>
+                          {task.title}
+                        </button>
                         <span className="my-task-meta">
-                          <Link to={`/s/${encodeURIComponent(task.spaceKey)}/tasks?board=${task.boardId}`} onClick={(e) => e.stopPropagation()}>
+                          <Link to={`/s/${encodeURIComponent(task.spaceKey)}/tasks?board=${task.boardId}`}>
                             {task.spaceName} · {task.boardName}
                           </Link>
                           {task.page && (
                             <>
                               {' · '}
-                              <Link to={task.page.url} onClick={(e) => e.stopPropagation()}>
+                              <Link to={task.page.url}>
                                 {task.page.title}
                               </Link>
                             </>
                           )}
                         </span>
-                      </button>
+                      </div>
                       <ChatBadge task={task} />
+                      {scope !== 'team' && task.assignee?.id !== user?.id && <Badge color="gray">{t('planning.collaborating')}</Badge>}
+                      {scope === 'team' && <TeamBadge team={task.team} />}
                       <PriorityBadge priority={task.priority} />
+                      <RiskBadge risk={task.risk} note={task.riskNote} />
                       <DueBadge task={task} />
                     </li>
                   );

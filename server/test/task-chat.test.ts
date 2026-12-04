@@ -133,8 +133,8 @@ test('Chat je Aufgabe', async (t) => {
       const csv = await tom.get(`/api/v1/boards/${boardId}/export.csv`);
       assert.equal(csv.status, 200);
       const lines = csv.raw.replace(new RegExp("^" + String.fromCharCode(0xfeff)), '').trim().split('\r\n');
-      assert.match(lines[0], /;Beschreibung;Nachrichten$/);
-      assert.match(lines[1], /;Beschreibung der Aufgabe;3$/);
+      assert.match(lines[0], /;Beschreibung;Nachrichten;Mitwirkende;/);
+      assert.match(lines[1], /;Beschreibung der Aufgabe;3;/);
     });
 
     await t.test('Ungelesen-Zeichen: zählt Nachrichten anderer seit dem letzten Öffnen des Chats', async () => {

@@ -1,14 +1,14 @@
 ---
 title: Aufgabenplaner
 icon: ✅
-labels: [aufgaben, projekte, planung, kalender]
+labels: [aufgaben, projekte, planung, kalender, auslastung, rollen]
 ---
 
 # Aufgabenplaner
 
 <!-- toc -->
 
-Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich wie Microsoft Planner, bewusst schlank: Jede Aufgabe hat eine verantwortliche Person, ein Ziel (Beschreibung und Checkliste), ein Enddatum, eine Priorität und einen Fortschritt. Pläne gehören zu einem Bereich; wer dort bearbeiten darf, darf auch planen.
+Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich wie Microsoft Planner, bewusst schlank: Jede Aufgabe hat eine verantwortliche Person, ein Ziel (Beschreibung und Checkliste), ein Enddatum, eine Priorität und einen Fortschritt. Dazu kommen auf Wunsch Mitwirkende, Team, Standorte, Risiko und Aufwand. Pläne gehören zu einem Bereich; wer dort bearbeiten darf, darf auch planen – es sei denn, der Plan ist auf **Projektrollen** beschränkt (siehe unten).
 
 ## Plan anlegen
 
@@ -27,6 +27,11 @@ Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich w
 | Feld | Wofür |
 | --- | --- |
 | **Verantwortlich** | Eine Person mit Zugriff auf den Bereich – sie wird benachrichtigt |
+| **Mitwirkende** | Weitere Personen, die an der Aufgabe arbeiten (bis zu 20, mit Zugriff auf den Bereich). Sie werden benachrichtigt, finden die Aufgabe unter *Meine Aufgaben* und teilen sich in der Auslastung den Aufwand |
+| **Team** | Eine als Team markierte Gruppe. Neue Aufgaben übernehmen das Team des Plans |
+| **Aufwand (Stunden)** | Schätzung für die ganze Aufgabe – Grundlage der **Auslastung** |
+| **Risiko** und **Risikobeschreibung** | *Niedrig*, *Mittel* oder *Hoch*; auf der Karte als Kennzeichen, die Beschreibung beim Darüberfahren |
+| **Standorte** | Einer oder mehrere aus der Standortliste der Administration (bis zu 20) |
 | **Beginn / Fällig** | Zeitraum; überfällige Aufgaben werden rot markiert |
 | **Priorität** | Niedrig, Normal, Hoch, Dringend |
 | **Status und Fortschritt** | Offen, In Arbeit, Erledigt sowie ein Fortschrittsbalken in Prozent. Wahlweise von Hand am Regler oder mit dem Schalter **Fortschritt aus der Checkliste** automatisch aus dem Anteil erledigter Punkte (4 Punkte, 1 erledigt = 25 %) |
@@ -79,7 +84,7 @@ Aufgabe öffnest, gilt der Chat als gelesen; eigene Nachrichten zählen nie als 
 ## Steuern und koordinieren
 
 - **Ziehen und ablegen** verschiebt Karten zwischen Spalten und ändert die Reihenfolge. Beim Ziehen wird die Karte abgedunkelt und leicht gekippt, die Zielspalte leuchtet, und eine Linie zeigt, wo die Karte landet; beim Ablegen gleitet sie an ihren Platz, die übrigen rücken gleitend nach.
-- **Abhaken auf der Karte**: Der Kreis links vom Titel schließt die Aufgabe ab – der Haken zeichnet sich nach, der Titel wird durchgestrichen und die Karte gleitet in die letzte Spalte. Ein zweiter Klick öffnet sie wieder (zurück in die erste Spalte). Die Zähler der Spalten und die Kennzahlen darüber leuchten dabei kurz auf. Den Kreis sehen nur Personen, die im Bereich bearbeiten dürfen.
+- **Abhaken auf der Karte**: Der Kreis links vom Titel schließt die Aufgabe ab – der Haken zeichnet sich nach, der Titel wird durchgestrichen und die Karte gleitet in die letzte Spalte. Ein zweiter Klick öffnet sie wieder (zurück in die erste Spalte). Die Zähler der Spalten und die Kennzahlen darüber leuchten dabei kurz auf. Den Kreis sieht nur, wer den Stand dieser Aufgabe ändern darf.
 - **Mehrere Karten auf einmal**: Mit gedrückter **Strg**- oder **Umschalttaste** anklicken. Oben erscheint
   eine Leiste, die für alle ausgewählten Karten Verantwortliche, Spalte, Fälligkeit und Priorität setzt,
   sie auf *erledigt* stellt oder in den Papierkorb legt (höchstens 100 auf einmal).
@@ -91,8 +96,10 @@ Aufgabe öffnest, gilt der Chat als gelesen; eigene Nachrichten zählen nie als 
   Abhängigkeiten wiederherstellen. Nach der eingestellten Aufbewahrungszeit räumt die Wartung sie weg.
 - **Export**: Das Symbol **Plan als CSV herunterladen** erzeugt eine Tabelle mit allen Spalten
   (Titel, Spalte, Status, Fortschritt, Verantwortliche, Termine, Priorität, Stichwörter, Checkliste,
-  Vorgängerinnen, Beschreibung, Anzahl der Nachrichten) – für Besprechungen und Berichte.
-- **Filter** oben: *Alle*, *Meine*, *Offen*, *Überfällig*.
+  Vorgängerinnen, Beschreibung, Anzahl der Nachrichten, Mitwirkende, Team, Standorte, Risiko, Aufwand) –
+  für Besprechungen und Berichte.
+- **Filter** oben: *Alle*, *Meine* (verantwortlich oder mitwirkend), *Offen*, *Überfällig*. Sobald Aufgaben
+  Teams, Standorte oder Risiken tragen, kommen Auswahlfelder dafür hinzu.
 - **Board, Liste, Zeitachse oder Kalender**: Die Liste zeigt alle Aufgaben mit Spalte, Verantwortlichen, Fälligkeit, Priorität und Fortschritt in einer Tabelle – praktisch für Besprechungen. Die Zeitachse und der Kalender zeigen die Termine im Überblick (siehe unten).
 - Über dem Plan stehen vier **Kennzahlen**: *Offen*, *Diese Woche fällig*, *Überfällig* und *Diese Woche erledigt*. Die Zahlen zählen beim Öffnen hoch und leuchten auf, wenn sie sich ändern. Die Zeile darunter nennt die Anzahl der Aufgaben, den **Anteil erledigter** und die **überfälligen** Aufgaben.
 
@@ -123,16 +130,69 @@ Unter **Projekte** (linke Navigation) liegen **alle Pläne** aller Bereiche, die
 
 | Auf der Karte | Bedeutung |
 | --- | --- |
-| **Status** | *In Planung* (keine Aufgaben oder noch nichts begonnen), *In Arbeit* oder *Abgeschlossen* (alle Aufgaben erledigt) |
+| **Status** | Der im Plan gesetzte **Projektstatus** (*In Planung*, *In Arbeit*, *Pausiert*, *Abgeschlossen*). Steht er auf *Automatisch*: *In Planung* (keine Aufgaben oder noch nichts begonnen), *In Arbeit* oder *Abgeschlossen* (alle Aufgaben erledigt) |
+| **Zieltermin** | Gelb, wenn offene Aufgaben erst danach fällig sind (*gefährdet*), rot, wenn er überschritten ist |
+| **Kennzeichen** | Priorität und Risiko des Projekts, Zahl der offenen Aufgaben mit hohem Risiko, Team und Standorte |
+| **Projektverantwortliche** | Personen und Teams mit der Projektrolle *Projektleitung* |
 | **Ring** | Anteil erledigter Aufgaben; der Bogen zeichnet sich beim Öffnen |
 | **Nächster Termin** | Die früheste offene Aufgabe mit Fälligkeit – mit dem Abstand in Tagen, rot, wenn der Termin verstrichen ist |
 | **Beteiligte** | Wer die meisten Aufgaben hat, zuerst; „+n“ für weitere |
 | **Zeile unten** | Erledigte von allen Aufgaben und das späteste Fälligkeitsdatum |
 
-Oben stehen die Kennzahlen *Aktiv*, *Abgeschlossen*, *Im Plan* (Anteil der laufenden Projekte ohne überfällige Aufgabe) und *Diesen Monat fällig*. Die Filter (*Alle*, *Aktiv*, *In Planung*, *Abgeschlossen*) und das Suchfeld engen die Karten ein; die Suche schaut auf Planname, Bereich und Beschreibung. Ein Klick auf die Karte öffnet den Plan. **Neuer Plan** fragt zuerst nach dem Bereich und öffnet dort den Dialog.
+Oben stehen die Kennzahlen *Aktiv*, *Abgeschlossen*, *Im Plan* (Anteil der laufenden Projekte ohne überfällige Aufgabe und ohne gefährdeten Zieltermin) und *Diesen Monat fällig*. Die Filter (*Alle*, *Aktiv*, *In Planung*, *Pausiert*, *Abgeschlossen*), die Auswahl nach Team und Standort und das Suchfeld engen die Karten ein; die Suche schaut auf Planname, Bereich, Beschreibung, Team, Standorte und Projektverantwortliche. Ein Klick auf die Karte öffnet den Plan. **Neuer Plan** fragt zuerst nach dem Bereich und öffnet dort den Dialog.
 
 > [!NOTE]
 > Ein „Projekt“ ist hier ein Plan im Aufgabenbereich eines Bereichs – dieselben Pläne, die du dort anlegst. Pläne in Bereichen, die du nicht sehen darfst, erscheinen nicht.
+
+## Projektangaben
+
+Über das **Zahnrad** eines Plans (*Plan bearbeiten*) liegen unter dem Reiter **Projekt** die Angaben, die für das ganze Vorhaben gelten:
+
+- **Projektverantwortliche** – Personen oder Teams mit der Rolle *Projektleitung*. Beim Anlegen eines Plans bist du selbst vorgeschlagen.
+- **Projektstatus** – *Automatisch* (ergibt sich aus den Aufgaben) oder von Hand *In Planung*, *In Arbeit*, *Pausiert*, *Abgeschlossen*. Pausierte und abgeschlossene Pläne zählen nicht in die Auslastung.
+- **Priorität**, **Zieltermin**, **Team**, **Standorte**, **Risiko** mit Beschreibung.
+
+Die Zeile unter der Werkzeugleiste des Plans zeigt diese Angaben samt deiner eigenen Projektrolle.
+
+## Projektrollen
+
+Im Reiter **Rollen** vergeben Projektleitung und Bereichsverwaltung Rollen an Personen oder Gruppen:
+
+| Rolle | Darf |
+| --- | --- |
+| **Projektleitung** | alles im Plan: Aufgaben, Projektangaben, Spalten und Rollen |
+| **Mitarbeit** | Aufgaben anlegen, ändern, verschieben und in den Papierkorb legen |
+| **Nur eigene Aufgaben** | bei Aufgaben, für die man verantwortlich oder mitwirkend ist: Status, Spalte, Fortschritt und die Haken der Checkliste; im Chat schreiben |
+
+**Wer darf ändern?** entscheidet, wie die Rollen wirken:
+
+- **Wie im Bereich** (Vorgabe): Wer im Bereich bearbeiten darf, plant wie gewohnt mit. Projektrollen gelten **zusätzlich**.
+- **Nur Projektrollen**: Ändern dürfen nur Personen mit Projektrolle und die Bereichsverwaltung. Alle anderen mit Leserecht sehen zu (und schreiben im Chat, wenn sie im Bereich kommentieren dürfen).
+
+Voraussetzung ist immer das **Leserecht im Bereich**; archivierte Bereiche sind für alle schreibgeschützt. Eine Projektrolle kann auch jemandem das Mitarbeiten erlauben, der im Bereich nur lesen darf. Pläne **löschen** darf nur die Bereichsverwaltung. Änderungen an Rollen stehen im Audit-Log; wer persönlich eine Rolle erhält, wird benachrichtigt.
+
+## Auslastung
+
+Unter **Auslastung** (linke Navigation) steht je Person und Kalenderwoche, wie viele Stunden verplant sind – im Verhältnis zu den Wochenstunden:
+
+- Gerechnet wird der **Restaufwand** offener Aufgaben (Aufwand × offener Anteil). Er verteilt sich gleichmäßig auf **Montag bis Freitag** zwischen heute bzw. dem Beginn und der Fälligkeit und gleichmäßig auf alle Beteiligten. Eine Aufgabe nur mit Beginn belegt eine Arbeitswoche ab dann.
+- **Überfälliges** zählt in die laufende Woche. Die laufende Woche hat nur die Kapazität ihrer **verbleibenden Arbeitstage**.
+- Je dunkler das Feld, desto voller die Woche; **über 100 %** ist es rot gerahmt und trägt ein Warnzeichen.
+- Aufgaben **ohne Termin** und **ohne Aufwandsschätzung** stehen gesondert – sie fehlen in den Wochen.
+- Ein Klick auf eine Zeile zeigt die Aufgaben dahinter. Der Reiter **Teams** fasst die Mitglieder zusammen, samt Team-Aufgaben, bei denen noch niemand eingetragen ist.
+
+Ohne das Recht **Auslastung einsehen** sieht jede Person nur sich selbst. Mit dem Recht erscheinen alle Personen und Teams; die **Summen** enthalten auch Aufgaben aus Bereichen, die man nicht lesen darf (sonst wirkte jemand frei, der es nicht ist) – deren Titel erscheinen nirgends. Persönliche Bereiche zählen nur, wenn man sie lesen darf.
+
+> [!NOTE]
+> Feiertage, Urlaub und Krankheit kennt Knowstead nicht. Wer längere Zeit weniger arbeitet, bekommt entsprechend weniger Wochenstunden.
+
+> [!IMPORTANT]
+> Eine Auswertung der Auslastung einzelner Personen kann in Betrieben mit Betriebs- oder Personalrat mitbestimmungspflichtig sein (in Deutschland etwa § 87 Abs. 1 Nr. 6 BetrVG). Vergib das Recht **Auslastung einsehen** erst nach dieser Klärung.
+
+## Teams, Standorte und Wochenstunden
+
+- **Teams** sind Gruppen mit dem Häkchen **Team** (Administration → Gruppen). Mitglieder pflegst du dort; ein Verzeichnisabgleich wirkt auch auf Teams.
+- **Standorte** und **Wochenstunden** pflegt unter **Administration → Planung**, wer das Recht **Planung verwalten** hat. Die Vorgabe sind 40 Stunden; je Person lässt sich ein abweichender Wert eintragen (Teilzeit), `0` bedeutet: steht für Aufgaben nicht zur Verfügung.
 
 ## Bewegung
 
@@ -211,7 +271,7 @@ Der Kalender aktualisiert sich etwa stündlich; Aufgaben erscheinen als ganztäg
 
 ## Meine Aufgaben
 
-Unter **Meine Aufgaben** (linke Navigation, mit Zähler) siehst du alles, was dir zugewiesen ist – über alle Bereiche hinweg und nach Dringlichkeit gruppiert: *Überfällig*, *Heute*, *Nächste 7 Tage*, *Später*, *Ohne Frist*. Ein Klick auf den Kreis hakt die Aufgabe ab: Der Haken zeichnet sich nach, der Titel wird durchgestrichen, die Zeile gleitet hinaus und die übrigen rücken nach. Dieselben Aufgaben stehen im **Kalender** (linke Navigation) an ihrem Fälligkeitstag, die Pläne im Überblick unter **Projekte**.
+Unter **Meine Aufgaben** (linke Navigation, mit Zähler) siehst du alles, was dir zugewiesen ist oder woran du mitwirkst (Kennzeichen *Mitwirkend*) – über alle Bereiche hinweg und nach Dringlichkeit gruppiert: *Überfällig*, *Heute*, *Nächste 7 Tage*, *Später*, *Ohne Frist*. Der Reiter **Team** erscheint, wenn eines deiner Teams offene Aufgaben hat, bei denen noch niemand eingetragen ist. Ein Klick auf den Kreis hakt die Aufgabe ab: Der Haken zeichnet sich nach, der Titel wird durchgestrichen, die Zeile gleitet hinaus und die übrigen rücken nach. Dieselben Aufgaben stehen im **Kalender** (linke Navigation) an ihrem Fälligkeitstag, die Pläne im Überblick unter **Projekte**.
 
 ## Aufgaben in Seiten zeigen
 
@@ -221,7 +281,7 @@ Mit dem Makro **Aufgaben** (Slash-Menü `/aufgaben`, Gruppe *Makros*) erscheinen
 - **Nur mit dieser Seite verknüpfte** Aufgaben,
 - **Alle** Aufgaben des Plans.
 
-Wer im Bereich des Plans bearbeiten darf, kann Aufgaben dort direkt abhaken und neue anlegen. Wer den Bereich des Plans nicht sehen darf, sieht im Makro keine Aufgaben.
+Wer im Plan bearbeiten darf, kann Aufgaben dort direkt abhaken und neue anlegen. Wer den Bereich des Plans nicht sehen darf, sieht im Makro keine Aufgaben.
 
 ## Prüfaufgaben aus der Wiedervorlage
 

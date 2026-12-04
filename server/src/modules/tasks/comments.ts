@@ -53,12 +53,12 @@ export class TaskCommentService {
   }
 
   /** Aufgabe samt Bereich – Aufgaben im Papierkorb gibt es hier nicht (404 wie überall sonst). */
-  private context(auth: AuthContext, taskId: number, action: 'view' | 'comment'): { task: TaskRow; space: SpaceRow } {
+  private context(auth: AuthContext, taskId: number, action: 'view' | 'comment'): { task: TaskRow; space: SpaceRow; mayComment: boolean } {
     const task = this.s.tasks.taskRow(taskId);
     const board = this.s.tasks.boardRow(task.board_id);
     const space = this.s.spaces.require(board.space_id);
-    this.s.perms.requireSpace(auth, space, action);
-    return { task, space };
+    const access = this.s.projectAccess.require(auth, board, space, action);
+    return { task, space, mayComment: access.comment };
   }
 
   private clean(input: string): string {
@@ -72,9 +72,8 @@ export class TaskCommentService {
     return `/s/${encodeURIComponent(space.key)}/tasks?board=${task.board_id}&task=${task.id}`;
   }
 
-  private dtos(auth: AuthContext, rows: TaskCommentRow[], space: SpaceRow): TaskCommentDto[] {
+  private dtos(auth: AuthContext, rows: TaskCommentRow[], space: SpaceRow, mayComment: boolean): TaskCommentDto[] {
     const users = this.s.users.refs(rows.map((r) => r.author_id));
-    const mayComment = this.s.perms.canSpace(auth, space, 'comment');
     const mayModerate = this.s.perms.canSpace(auth, space, 'moderate');
     return rows.map((r) => {
       const own = !!auth.user && r.author_id === auth.user.id;
@@ -92,14 +91,14 @@ export class TaskCommentService {
   }
 
   list(auth: AuthContext, taskId: number): TaskCommentDto[] {
-    const { space } = this.context(auth, taskId, 'view');
+    const { space, mayComment } = this.context(auth, taskId, 'view');
     const rows = this.s.db.all<TaskCommentRow>('SELECT * FROM task_comments WHERE task_id = ? AND deleted_at IS NULL ORDER BY created_at, id', taskId);
-    return this.dtos(auth, rows, space);
+    return this.dtos(auth, rows, space, mayComment);
   }
 
   create(auth: AuthContext, taskId: number, bodyInput: string): TaskCommentDto {
     const user = this.s.perms.requireUser(auth);
-    const { task, space } = this.context(auth, taskId, 'comment');
+    const { task, space, mayComment } = this.context(auth, taskId, 'comment');
     const body = this.clean(bodyInput);
     // Wer schon mitgeschrieben hat, ist Teil des Gesprächs und wird über neue Nachrichten informiert
     const participants = this.s.db
@@ -132,7 +131,7 @@ export class TaskCommentService {
         url: this.url(space, task),
       },
     });
-    return { ...this.dtos(auth, [this.row(res.lastInsertRowid)], space)[0], notNotified: this.unreachable(mentions, user.id, space) };
+    return { ...this.dtos(auth, [this.row(res.lastInsertRowid)], space, mayComment)[0], notNotified: this.unreachable(mentions, user.id, space) };
   }
 
   /** Erwähnte, die den Bereich nicht sehen dürfen – die Verfasserin soll wissen, dass sie nichts erfahren. */
@@ -145,7 +144,7 @@ export class TaskCommentService {
     const row = this.row(id);
     if (row.author_id !== user.id) throw forbidden('Nur eigene Nachrichten können bearbeitet werden');
     // Wer nicht mehr schreiben darf (Rolle entzogen, Bereich archiviert), ändert auch nichts mehr
-    const { task, space } = this.context(auth, row.task_id, 'comment');
+    const { task, space, mayComment } = this.context(auth, row.task_id, 'comment');
     const body = this.clean(bodyInput);
     // Wer erst beim Bearbeiten erwähnt wird, soll es erfahren – wer schon erwähnt war, nicht noch einmal
     const before = new Set(extractMentions(row.body));
@@ -157,7 +156,7 @@ export class TaskCommentService {
       target: { type: 'task', id: task.id, label: task.title },
       data: { commentId: id, mentions: added, excerpt: truncate(htmlToText(body), 200), url: this.url(space, task) },
     });
-    return { ...this.dtos(auth, [this.row(id)], space)[0], notNotified: this.unreachable(added, user.id, space) };
+    return { ...this.dtos(auth, [this.row(id)], space, mayComment)[0], notNotified: this.unreachable(added, user.id, space) };
   }
 
   delete(auth: AuthContext, id: number): void {

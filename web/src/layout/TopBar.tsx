@@ -186,7 +186,7 @@ export function TopBar({ onToggleSidebar, onOpenPalette, onOpenHelp }: Props) {
                 icon: Languages,
                 onClick: () => changeLocale(locale === 'de' ? 'en' : 'de'),
               },
-              { label: t('app.admin'), icon: isAdmin ? Shield : Settings, onClick: () => navigate('/admin'), hidden: !isAdmin && !can('users.manage') && !can('audit.view') && !can('integrations.manage') && !can('templates.manage') },
+              { label: t('app.admin'), icon: isAdmin ? Shield : Settings, onClick: () => navigate('/admin'), hidden: !isAdmin && !can('users.manage') && !can('audit.view') && !can('integrations.manage') && !can('templates.manage') && !can('planner.manage') },
               { separator: true },
               { label: t('app.logout'), icon: LogOut, onClick: () => void logout() },
             ]}

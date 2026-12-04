@@ -1066,3 +1066,465 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-strong);
 }
+
+/* ------------------------------ Projektplanung: gemeinsame Felder ------------------------------ */
+
+/* Chips, Auswahl und Kennzeichen nebeneinander, mit Umbruch */
+.planning-multi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.field-control > .planning-multi + div {
+  margin-top: 0.35rem;
+}
+
+.planning-multi .planning-add {
+  width: auto;
+  max-width: 220px;
+}
+
+.planning-multi .chip .avatar {
+  flex: none;
+}
+
+.task-planning {
+  margin: 0.9rem 0;
+  padding: 0.7rem 0.85rem 0.1rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+
+.task-planning legend {
+  padding: 0 0.4rem;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.task-people {
+  display: inline-flex;
+}
+
+/* Bei zwei Buchstaben im kleinen Kreis darf nichts überlappen: Nur der Ring trennt die Nachbarn */
+.task-people .avatar-stack .avatar + .avatar {
+  margin-left: 0;
+}
+
+.board-filter {
+  width: auto;
+  max-width: 200px;
+}
+
+.board-dialog-body {
+  padding-top: 0.2rem;
+}
+
+.role-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.role-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.role-list select {
+  width: auto;
+  max-width: 200px;
+}
+
+@media (max-width: 520px) {
+  /* Name in der ersten Zeile, Rolle darunter – nebeneinander bliebe vom Namen kaum etwas übrig */
+  .role-list li:not(.muted) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.3rem 0.55rem;
+  }
+
+  .role-list li > select {
+    grid-area: 2 / 2;
+    justify-self: start;
+  }
+
+  .role-list li > button {
+    grid-area: 1 / 3;
+  }
+}
+
+.role-legend {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.role-legend div {
+  display: grid;
+  grid-template-columns: minmax(120px, 170px) 1fr;
+  gap: 0.6rem;
+}
+
+.role-legend dt {
+  font-weight: 650;
+}
+
+.role-legend dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* ------------------------------ Projektangaben ------------------------------ */
+
+.project-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  margin: -0.3rem 0 0.9rem;
+}
+
+.project-leads {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.project-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.project-lead-line {
+  margin: 0;
+}
+
+/* ------------------------------ Auslastung ------------------------------ */
+
+.plan-stat-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.workload-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.workload-bar .tabs {
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.workload-table {
+  table-layout: auto;
+}
+
+.workload-table thead th {
+  vertical-align: bottom;
+}
+
+.workload-table th.workload-week {
+  min-width: 92px;
+  text-align: center;
+}
+
+.workload-week span {
+  display: block;
+}
+
+.workload-week-days {
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.workload-table tbody th {
+  min-width: 230px;
+  padding: 0;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.workload-name {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workload-name:hover .workload-title {
+  text-decoration: underline;
+}
+
+.workload-chevron {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform 0.15s var(--ease-out);
+  color: var(--text-muted);
+}
+
+.workload-chevron.open {
+  transform: none;
+}
+
+.workload-who {
+  display: grid;
+  min-width: 0;
+  /* Lange Angaben brechen um, statt die Wochen aus dem Bild zu schieben (Kopfzellen erben sonst nowrap) */
+  max-width: 320px;
+  white-space: normal;
+}
+
+.workload-bar .board-filter {
+  max-width: 280px;
+}
+
+.workload-title {
+  font-weight: 620;
+  color: var(--text-strong);
+}
+
+.workload-facts {
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--text-muted);
+}
+
+.workload-overdue {
+  color: var(--danger-fg);
+}
+
+.workload-nested .workload-name {
+  padding-left: 2.2rem;
+}
+
+/* Eine Farbe, von hell nach dunkel; Überlast zusätzlich mit Rahmen und Warnzeichen – die Zahl steht immer dabei */
+.load-low {
+  --load: color-mix(in srgb, #257de0 11%, transparent);
+}
+
+.load-mid {
+  --load: color-mix(in srgb, #257de0 23%, transparent);
+}
+
+.load-high {
+  --load: color-mix(in srgb, #257de0 38%, transparent);
+}
+
+.load-over {
+  --load: var(--danger-soft);
+}
+
+.workload-table td.load-cell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--load, transparent);
+  /* 2px Abstand zwischen gefüllten Feldern */
+  border-left: 2px solid var(--bg-elevated);
+}
+
+.workload-table td.load-over {
+  box-shadow: inset 0 0 0 1.5px var(--danger-fg);
+}
+
+.load-percent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.load-over .load-percent svg {
+  color: var(--danger-fg);
+}
+
+.load-hours {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.workload-detail > td {
+  padding: 0.6rem 0.9rem 0.8rem 2.4rem;
+}
+
+/* Die ausgeklappte Zeile ist kein Eintrag, den man überfährt: eine zweite Tönung drückte den Kontrast der Links */
+.workload-table tbody tr.workload-detail:hover > td {
+  background: transparent;
+}
+
+.workload-detail h4 {
+  margin: 0 0 0.4rem;
+}
+
+.workload-tasks {
+  list-style: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.workload-tasks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
+  min-width: 0;
+}
+
+.workload-effort {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  /* Die Tabelle rollt waagerecht; die aufgeklappten Aufgaben bleiben dabei im Bild stehen */
+  .workload-detail > td {
+    padding-left: 0.9rem;
+  }
+
+  .workload-detail-body {
+    position: sticky;
+    left: 0.9rem;
+    width: calc(100vw - 4.2rem);
+  }
+
+  .workload-table tbody th {
+    min-width: 160px;
+  }
+
+  .workload-name .avatar,
+  .workload-name .group-icon {
+    display: none;
+  }
+
+  .workload-nested .workload-name {
+    padding-left: 1.3rem;
+  }
+}
+
+.workload-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0.7rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.workload-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.load-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--load);
+}
+
+.load-swatch.load-over {
+  border-color: var(--danger-fg);
+  color: var(--danger-fg);
+}
+
+/* ------------------------------ Administration: Planung und Zugriff ------------------------------ */
+
+.capacity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.capacity-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.capacity-list input {
+  width: 100px;
+  flex: none;
+}
+
+.role-matrix th[scope='row'] {
+  text-align: left;
+  font-weight: 560;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.role-matrix td,
+.role-matrix thead th:not(:first-child) {
+  text-align: center;
+}
+
+.role-yes {
+  color: var(--success-fg);
+}
+
+.role-no {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.role-notes {
+  margin: 0;
+  padding-left: 2.1rem;
+}
+
+.access-heading {
+  margin: 0.9rem 0 0.35rem;
+}
+
+.access-permissions {
+  margin: 0;
+  padding-left: 1.1rem;
+}

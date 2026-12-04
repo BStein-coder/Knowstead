@@ -51,6 +51,8 @@ function withoutSubject<T extends AudienceLike>(entries: T[], type: string, id: 
 export function forgetSubject(db: Db, type: 'user' | 'group', id: number): void {
   // Bereichsrechte entfallen ersatzlos – weniger Rechte sind immer die sichere Richtung
   db.run('DELETE FROM space_permissions WHERE subject_type = ? AND subject_id = ?', type, id);
+  // Projektrollen in Plänen: ebenso
+  db.run('DELETE FROM board_roles WHERE subject_type = ? AND subject_id = ?', type, id);
   // Seiteneinschränkungen: Bliebe die Liste leer, wäre die Seite danach für alle im Bereich offen. Der letzte Eintrag
   // bleibt deshalb als Verweis ins Leere stehen („Benutzer #7“) – die Seite bleibt gesperrt, bis jemand sie neu vergibt.
   db.run(

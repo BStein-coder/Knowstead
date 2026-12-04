@@ -30,14 +30,19 @@ const ui = process.env.E2E_SCAN_UI === 'de' ? 'de' : 'en';
 
 /* ---------- Seiten ---------- */
 
-const ADMIN = ['', 'setup', 'users', 'groups', 'permissions', 'directory', 'sso', 'ai', 'mail', 'spaces', 'settings', 'templates', 'export', 'webhooks', 'connectors', 'plugins', 'audit', 'backups', 'maintenance'];
+const ADMIN = ['', 'setup', 'users', 'groups', 'permissions', 'access', 'planning', 'directory', 'sso', 'ai', 'mail', 'spaces', 'settings', 'templates', 'export', 'webhooks', 'connectors', 'plugins', 'audit', 'backups', 'maintenance'];
 
 /** [Name, Adresse, angemeldet, Einstellungen im Browser, Aktion nach dem Laden] */
-function views({ pageId, boardId }) {
+function views({ pageId, boardId, userId }) {
   const plan = `/s/TEAM/tasks?board=${boardId}`;
   const click = (selector) => async (page) => {
     await page.locator(selector).first().click();
     await page.waitForTimeout(500);
+  };
+  const boardTab = (name) => async (page) => {
+    await page.getByRole('button', { name: ui === 'de' ? 'Plan bearbeiten' : 'Edit plan' }).click();
+    await page.getByRole('tab', { name: ui === 'de' ? name[0] : name[1] }).click();
+    await page.waitForTimeout(700);
   };
   return [
     ['login', '/login', false],
@@ -49,6 +54,11 @@ function views({ pageId, boardId }) {
     ['tags', '/tags', true],
     ['my-tasks', '/tasks', true],
     ['projects', '/projects', true],
+    ['workload', '/workload', true],
+    ['workload-detail', '/workload', true, null, click('.workload-name')],
+    ['admin-inspect', `/admin/access?tab=inspect&user=${userId}`, true],
+    ['plan-project', plan, true, { 'knowstead.tasks.view': 'board' }, boardTab(['Projekt', 'Project'])],
+    ['plan-roles', plan, true, { 'knowstead.tasks.view': 'board' }, boardTab(['Rollen', 'Roles'])],
     ['calendar', '/calendar', true],
     ['plan-calendar', plan, true, { 'knowstead.tasks.view': 'calendar' }],
     ['content-reviews', '/content-reviews', true],

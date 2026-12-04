@@ -47,7 +47,7 @@ export function AdminGroups() {
                 <tr key={g.id}>
                   <td>
                     <div className="strong row gap-xs">
-                      {g.name} {g.isSystem && <Badge>{t('adminGroups.system')}</Badge>} {g.isDefault && <Badge color="blue">{t('adminGroups.default')}</Badge>}
+                      {g.name} {g.isSystem && <Badge>{t('adminGroups.system')}</Badge>} {g.isDefault && <Badge color="blue">{t('adminGroups.default')}</Badge>} {g.isTeam && <Badge color="green">{t('planning.team')}</Badge>}
                     </div>
                     <div className="small muted">{g.description}</div>
                   </td>
@@ -103,6 +103,8 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
   const [description, setDescription] = useState(group?.description ?? '');
   const [permissions, setPermissions] = useState<string[]>(group?.permissions ?? []);
   const [isDefault, setIsDefault] = useState(group?.isDefault ?? false);
+  // Eine neue Gruppe ist meist ein Team; die Gruppe für alle neuen Konten nicht
+  const [isTeam, setIsTeam] = useState(group?.isTeam ?? true);
   const [directoryGroups, setDirectoryGroups] = useState((group?.directoryGroups ?? []).join('\n'));
   const [syncEnabled, setSyncEnabled] = useState(group?.syncEnabled ?? true);
   const [members, setMembers] = useState<UserRef[]>([]);
@@ -125,6 +127,7 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
         description,
         permissions,
         isDefault,
+        isTeam,
         directoryGroups: directoryGroups.split(/[\r\n;]+/).map((v) => v.trim()).filter(Boolean),
         syncEnabled,
       };
@@ -134,6 +137,7 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
       toast.success(t('common.changesSaved'));
       void qc.invalidateQueries({ queryKey: ['groups'] });
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
+      void qc.invalidateQueries({ queryKey: ['planner'] });
       onClose();
     } catch (err) {
       toast.error(err);
@@ -163,7 +167,17 @@ function GroupDialog({ group, onClose }: { group: Group | null; onClose: () => v
           <Input value={name} onChange={(e) => setName(e.target.value)} disabled={group?.isSystem} autoFocus />
         </Field>
         <Field label={t('adminGroups.options')}>
-          <Checkbox checked={isDefault} onChange={setIsDefault} label={t('adminGroups.addNewUsers')} />
+          <div className="col gap-xs">
+            <Checkbox
+              checked={isDefault}
+              onChange={(on) => {
+                setIsDefault(on);
+                if (on && !group) setIsTeam(false);
+              }}
+              label={t('adminGroups.addNewUsers')}
+            />
+            <Checkbox checked={isTeam} onChange={setIsTeam} label={t('planning.admin.isTeam')} />
+          </div>
         </Field>
       </div>
       <Field label={t('common.description')}>

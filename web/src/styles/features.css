@@ -290,8 +290,15 @@
 }
 
 .my-task-main {
+  position: relative;
   flex: 1;
   display: grid;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.my-task-title {
+  justify-self: start;
   text-align: left;
   background: none;
   border: 0;
@@ -299,11 +306,19 @@
   cursor: pointer;
   color: inherit;
   font: inherit;
-  min-width: 0;
+  font-weight: 560;
 }
 
-.my-task-title {
-  font-weight: 560;
+/* Der ganze Block öffnet die Aufgabe, nicht nur die Schrift des Titels */
+.my-task-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.my-task-meta a {
+  position: relative;
+  z-index: 1;
 }
 
 .my-task-meta {

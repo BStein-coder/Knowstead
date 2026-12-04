@@ -9,13 +9,45 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
-## [Unveröffentlicht]
+## [2.3.0] – 2026-12-04
+
+Aufgaben und Projekte lernen Planung: Teams, Standorte, Risiken, Projektrollen, Auslastung – und eine Ansicht, die
+zeigt, was eine bestimmte Person sieht.
+
+### Neu
+
+- **Weitere Angaben an Aufgaben**: Mitwirkende (zusätzlich zur verantwortlichen Person), Team, Standorte, Risiko mit
+  Beschreibung und Aufwand in Stunden. Karten, Liste, Filter, *Meine Aufgaben* (mit Reiter **Team** für offene Aufgaben
+  der eigenen Teams) und der CSV-Export zeigen sie mit an.
+- **Angaben zum Projekt**: Projektverantwortliche, Projektstatus (automatisch oder *In Planung*, *In Arbeit*,
+  *Pausiert*, *Abgeschlossen*), Priorität, Zieltermin mit Hinweis *gefährdet* bzw. *überschritten*, Team, Standorte und
+  Risiko. Die Übersicht **Projekte** zeigt und filtert danach.
+- **Projektrollen** je Plan – *Projektleitung*, *Mitarbeit*, *Nur eigene Aufgaben* – für Personen oder Gruppen,
+  zusätzlich zur Rolle im Bereich oder (Einstellung **Nur Projektrollen**) an ihrer Stelle. Ohne Leserecht im Bereich
+  wirkt keine Rolle. Bestehende Pläne verhalten sich wie bisher.
+- **Auslastung** (neue Seite in der linken Navigation): verplante Stunden je Person und Team und Kalenderwoche im
+  Verhältnis zu den Wochenstunden, mit den Aufgaben dahinter. Ohne das neue Recht **Auslastung einsehen** sieht jede
+  Person nur sich selbst.
+- **Administration → Planung** (neues Recht **Planung verwalten**): Standorte und Wochenstunden. Teams sind Gruppen mit
+  dem Häkchen **Team**.
+- **Administration → Rollen & Zugriff** (nur Administratoren): Matrix der Bereichs- und Projektrollen und **Anwender
+  prüfen** – Gruppen, Rechte mit Herkunft, sichtbare Bereiche, Pläne und die Aufgaben, die diese Person sieht. Nur
+  lesend; jedes Einsehen steht im Audit-Log.
+- Programmierschnittstelle: neue Routen unter `/api/v1/planner/…`, `/api/v1/boards/{id}/roles` und
+  `/api/v1/admin/users/{id}/access` bzw. `/tasks`. Jetzt 286 Operationen.
 
 ### Geändert
 
 - **Geprüft mit Node.js 24 und 26**: Die Prüfungen auf GitHub (Lint, Typen, Tests, Build, Installationsassistenten und
   Oberflächentests) laufen jetzt mit beiden Versionen. Unter Windows liefert `winget` als „Node.js LTS“ inzwischen
   Version 26, und damit auch der Knopf im Installationsassistenten. Pakete und Container entstehen weiter mit Node 24.
+
+### Behoben
+
+- **„Meine Aufgaben“ mit Vorlesehilfe und Tastatur**: Die Verweise auf Plan und Seite steckten innerhalb der
+  Schaltfläche, die die Aufgabe öffnet. Beides ist jetzt getrennt bedienbar.
+- **Name der verantwortlichen Person im Aufgabendialog**: Er wurde neben dem Knopf *Bearbeiten* oft nach wenigen
+  Buchstaben abgeschnitten; der Knopf ist jetzt ein Stift-Symbol.
 
 ## [2.2.10] – 2026-12-04
 

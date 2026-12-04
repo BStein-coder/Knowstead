@@ -10,6 +10,7 @@ import type {
   Notification,
   Page,
   Paged,
+  PlannerOptions,
   PresenceUser,
   Revision,
   Space,
@@ -101,6 +102,11 @@ export function useTemplates(spaceKey?: string, scope?: 'all' | 'global' | 'spac
     queryFn: () => api.get<Template[]>('/api/v1/templates', { space: spaceKey, scope }),
     staleTime: 60_000,
   });
+}
+
+/** Teams, Standorte und Standard-Wochenstunden für die Auswahlfelder der Projektplanung. */
+export function usePlannerOptions(enabled = true) {
+  return useQuery({ queryKey: ['planner', 'options'], queryFn: () => api.get<PlannerOptions>('/api/v1/planner/options'), enabled, staleTime: 60_000 });
 }
 
 export function useCatalog() {

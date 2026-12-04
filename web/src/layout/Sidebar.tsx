@@ -8,6 +8,7 @@ import {
   BookOpen,
   BrainCircuit,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   Database,
   FileClock,
@@ -16,6 +17,7 @@ import {
   FileText,
   FolderKanban,
   FolderOpen,
+  Gauge,
   History,
   Home,
   Info,
@@ -35,6 +37,7 @@ import {
   ShieldCheck,
   Tag,
   Trash2,
+  UserSearch,
   Users,
   UsersRound,
   Webhook,
@@ -92,6 +95,7 @@ function GlobalNav() {
           <NavItem to="/tags" icon={Tag} label={t('tags.title')} />
           {user && <NavItem to="/tasks" icon={ListChecks} label={t('tasks.myTitle')} count={data?.openTasks} />}
           {user && <NavItem to="/projects" icon={FolderKanban} label={t('nav.projects')} />}
+          {user && <NavItem to="/workload" icon={Gauge} label={t('nav.workload')} />}
           {user && <NavItem to="/calendar" icon={CalendarDays} label={t('nav.calendar')} />}
           {user && <NavItem to="/content-reviews" icon={ShieldCheck} label={t('reviewCycle.overviewTitle')} count={data?.dueReviews} />}
           {user && <NavItem to="/read-confirmations" icon={FileSignature} label={t('reads.pageTitle')} count={data?.openReads} />}
@@ -199,6 +203,7 @@ function AdminNav() {
         { to: '/admin/users', label: t('admin.nav.users'), icon: Users, show: can('users.manage') },
         { to: '/admin/groups', label: t('admin.nav.groups'), icon: UsersRound, show: can('users.manage') },
         { to: '/admin/permissions', label: t('admin.nav.permissions'), icon: KeyRound, show: can('users.manage') },
+        { to: '/admin/access', label: t('admin.nav.access'), icon: UserSearch, show: isAdmin },
         { to: '/admin/directory', label: t('admin.nav.directory'), icon: Network, show: isAdmin },
         { to: '/admin/sso', label: t('admin.nav.sso'), icon: ShieldCheck, show: isAdmin },
       ],
@@ -208,6 +213,7 @@ function AdminNav() {
       items: [
         { to: '/admin/spaces', label: t('admin.nav.spaces'), icon: FolderOpen, show: isAdmin },
         { to: '/admin/templates', label: t('admin.nav.templates'), icon: LayoutTemplate, show: can('templates.manage') },
+        { to: '/admin/planning', label: t('admin.nav.planning'), icon: CalendarRange, show: can('planner.manage') },
         { to: '/admin/export', label: t('admin.nav.exportTemplate'), icon: FileOutput, show: isAdmin },
       ],
     },

@@ -7,8 +7,8 @@ import { api } from '../../api/client';
 import type { Board, Task } from '../../api/types';
 import { useI18n } from '../../i18n';
 import { useToast } from '../../lib/toast';
-import { Avatar, Button, Field, Loading, Modal, Select, cx } from '../../components/ui';
-import { DueBadge, PriorityBadge, TaskDialog } from '../../pages/tasks/TaskComponents';
+import { Button, Field, Loading, Modal, Select, cx } from '../../components/ui';
+import { DueBadge, PriorityBadge, TaskDialog, TaskPeople } from '../../pages/tasks/TaskComponents';
 import { useDoc } from '../context';
 import { MacroFrame } from './MacroFrame';
 
@@ -63,7 +63,7 @@ export function TaskListView(props: NodeViewProps) {
                 <button
                   type="button"
                   className="icon-btn"
-                  disabled={!board?.canEdit}
+                  disabled={!task.can.progress}
                   onClick={() => toggle.mutate(task)}
                   aria-label={task.status === 'done' ? t('tasks.reopen') : t('tasks.complete')}
                 >
@@ -72,7 +72,7 @@ export function TaskListView(props: NodeViewProps) {
                 <span className="grow">{task.title}</span>
                 <PriorityBadge priority={task.priority} />
                 <DueBadge task={task} />
-                {task.assignee && <Avatar user={task.assignee} size={20} title={task.assignee.displayName} />}
+                {(task.assignee || task.members.length > 0) && <TaskPeople task={task} size={20} />}
               </li>
             ))}
             {!tasks.data?.items.length && <li className="muted small">{t('tasks.noneFiltered')}</li>}
