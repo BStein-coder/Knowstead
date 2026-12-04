@@ -80,7 +80,7 @@ Unter **Settings** des Repositorys:
 | *Security → Private vulnerability reporting* | **Enable** – dann funktioniert der Link „Sicherheitslücke melden“ |
 | *Security → Dependabot alerts / security updates* | aktivieren; `.github/dependabot.yml` schlägt zusätzlich Updates vor (npm wöchentlich, Testumgebung, GitHub Actions und Docker-Basisimage monatlich) |
 | *Actions → General* | Actions zulassen; die Prüfungen brauchen nur Leserechte (`permissions: contents: read`), nur der Job *GitHub-Release* fordert für sich Schreibrechte an |
-| *Branches → Add branch ruleset* für `main` | Pull Request vor dem Zusammenführen verlangen und die Prüfungen **Lint, Typen, Tests, Build**, **Installationsassistenten** (Windows und Linux) und **Oberflächentests (Playwright)** als erforderlich markieren |
+| *Branches → Add branch ruleset* für `main` | Pull Request vor dem Zusammenführen verlangen und die Prüfungen **Lint, Typen, Tests, Build**, **Installationsassistenten** (Windows und Linux) und **Oberflächentests (Playwright)** als erforderlich markieren, jeweils auch den Lauf mit Node 26 |
 | *General → Features* | Issues aktivieren; Discussions optional für Fragen |
 
 Die **About**-Angaben (rechts auf der Startseite des Repositorys) mit einer kurzen Beschreibung und
@@ -97,7 +97,12 @@ Knopfdruck (*Actions → CI → Run workflow*):
 | **Installationsassistenten** (Windows, Linux) | Windows: PowerShell-Syntax, alle acht Seiten des grafischen Assistenten im Selbsttest gerendert, Probelauf ohne Rückfragen (`-WhatIf`); Linux: `bash -n`, `shellcheck`, Probelauf von `install.sh`, `update.sh` mit Root-Rechten an einer nachgestellten Installation (Eigentümer, Dienstkonto, Abbruch) | 3–4 Minuten |
 | **Oberflächentests (Playwright)** | Playwright mit Chromium über alle Seiten, Barrierefreiheit hell/dunkel, mobile Ansicht; der HTML-Bericht liegt als Artefakt am Lauf | 5–8 Minuten |
 
-Scheitert ein Test, enthält das Artefakt `playwright-report` Screenshots und Traces des Fehlers.
+Jeder Job läuft zweimal nebeneinander: mit **Node 24** (damit entstehen Release-Pakete und Container) und mit
+**Node 26** (das liefert zum Beispiel `winget` unter Windows als LTS aus). Die Läufe mit 26 tragen den Zusatz
+„Node 26“. `npm audit` und die Root-Prüfung von `update.sh` laufen nur einmal.
+
+Scheitert ein Test, enthält das Artefakt `playwright-report` (bei Node 26: `playwright-report-node26`) Screenshots
+und Traces des Fehlers.
 
 Zusätzlich läuft **montags** der Workflow `.github/workflows/audit.yml` („Abhängigkeiten prüfen“, auch auf
 Knopfdruck). Er meldet schon Sicherheitshinweise **mittlerer** Stufe in den Laufzeitabhängigkeiten – die CI schlägt

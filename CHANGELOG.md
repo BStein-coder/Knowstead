@@ -9,6 +9,14 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- **Geprüft mit Node.js 24 und 26**: Die Prüfungen auf GitHub (Lint, Typen, Tests, Build, Installationsassistenten und
+  Oberflächentests) laufen jetzt mit beiden Versionen. Unter Windows liefert `winget` als „Node.js LTS“ inzwischen
+  Version 26, und damit auch der Knopf im Installationsassistenten. Pakete und Container entstehen weiter mit Node 24.
+
 ## [2.2.10] – 2026-12-04
 
 Neue Sicherheitsupdates für vier Pakete, zwei Datumsfehler im Aufgabenplaner und der Abstand auf der Startseite.
