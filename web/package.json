@@ -1,6 +1,6 @@
 {
   "name": "@knowstead/web",
-  "version": "2.2.9",
+  "version": "2.2.10",
   "private": true,
   "type": "module",
   "scripts": {
@@ -42,7 +42,7 @@
     "@tiptap/suggestion": "^3.31.3",
     "@tiptap/y-tiptap": "^3.0.9",
     "codemirror": "^6.0.2",
-    "dompurify": "^3.4.16",
+    "dompurify": "^3.5.1",
     "highlight.js": "^11.12.0",
     "katex": "^0.18.7",
     "lowlight": "^3.3.0",
@@ -52,7 +52,7 @@
     "pdfjs-dist": "^6.3.289",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router": "^7.18.3",
+    "react-router": "^7.18.7",
     "y-protocols": "^1.0.7",
     "y-websocket": "^3.1.0",
     "yjs": "^13.6.32"

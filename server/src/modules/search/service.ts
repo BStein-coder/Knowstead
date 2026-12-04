@@ -3,6 +3,7 @@ import type { ContentType, PageRow, SpaceRow, UserRef } from '../../core/types.t
 import type { AuthContext } from '../../core/permissions.ts';
 import { Db, fold, parseJson } from '../../db/database.ts';
 import { escapeHtml, makeExcerpt } from '../../core/html.ts';
+import { localDay } from '../../core/day.ts';
 import { plainText } from '../pages/content.ts';
 import { normalizeLabel } from '../pages/labels.ts';
 import { pageUrl } from '../pages/service.ts';
@@ -565,7 +566,7 @@ export class SearchService {
       }
     }
     const users = this.s.users.refs([...rows.map((r) => r.assignee_id), ...[...chats.values()].map((c) => c.author_id)]);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     return rows.map((r) => {
       const space = this.s.spaces.require(r.space_id);
       const chat = chats.get(r.id);

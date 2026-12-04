@@ -17,6 +17,13 @@ export function pageUrl(spaceKey: string, id: number, title: string): string {
   return `/s/${encodeURIComponent(spaceKey)}/p/${id}/${slugify(title)}`;
 }
 
+/** Kalendertag (JJJJ-MM-TT) am Ort des Browsers, `offset` Tage ab heute – `toISOString()` lieferte den Tag in UTC. */
+export function localDay(offset = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function readingTime(text: string): number {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));

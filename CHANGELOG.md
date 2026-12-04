@@ -9,10 +9,27 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
-## [Unveröffentlicht]
+## [2.2.10] – 2026-12-04
+
+Neue Sicherheitsupdates für vier Pakete, zwei Datumsfehler im Aufgabenplaner und der Abstand auf der Startseite.
+
+### Sicherheit
+
+- **Abhängigkeiten aktualisiert** (Hinweise vom Dezember 2026): `ws` 8.23.1 – ein angemeldetes Konto konnte über die
+  gemeinsame Bearbeitung den Speicher des Servers erschöpfen; `react-router` 7.18.7, `dompurify` 3.5.1 und
+  `cross-spawn` 7.1.2 (die Hinweise dazu betreffen Funktionen, die Knowstead nicht nutzt). Bei den Entwicklungswerkzeugen
+  `typescript-eslint` 8.74.0. `npm audit` meldet nichts mehr.
 
 ### Behoben
 
+- **Wiederkehrende Aufgaben am Monatsende**: Eine monatliche Serie ab dem 31. rutschte nach dem Februar dauerhaft auf
+  den 28. (jährliche Serien ab dem 29.02. ebenso). Die Serie merkt sich jetzt ihren Tag: In kürzeren Monaten gilt deren
+  letzter, danach wieder der ursprüngliche. Wer den Termin der offenen Aufgabe verlegt, legt den neuen Tag fest. Bereits
+  verrutschte Serien bringt man auf demselben Weg zurück.
+- **„Überfällig“ kurz nach Mitternacht**: Plan, Suche und die gelbe Marke „heute/morgen“ rechneten mit dem Tag in UTC.
+  In Mitteleuropa galt eine gestern fällige Aufgabe deshalb noch ein bis zwei Stunden lang nicht als überfällig, obwohl
+  der Erinnerungslauf sie schon so zählte. Maßstab ist jetzt der Tag am Ort des Servers (Zeitzone, `TZ`) bzw. des
+  Browsers; auch der Dateiname des CSV-Exports eines Plans trägt ihn.
 - **Startseite: Abstand unter „Erste Schritte“**: Die Karte mit der Einstiegsliste saß ohne Abstand direkt über
   „Zuletzt besucht“ und „Favoriten“ (Hero und Schnellaktionen darüber haben ihn). Der Fehler fiel nur auf, wo die
   Karten schon eingeblendet waren – sie schweben beim Einblenden 20 px tiefer und täuschten einen Abstand vor, etwa im

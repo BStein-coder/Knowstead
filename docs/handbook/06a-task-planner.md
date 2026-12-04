@@ -156,6 +156,8 @@ For regular work – month-end closing, reviewing access rights, backup test –
 
 As soon as the task is **done**, Knowstead automatically creates the next one in the first column: same title, same assignee, start and due date shifted by the interval, checklist open again. If the task lies far in the past, the next date jumps into the future – missed dates are not made up.
 
+Monthly and yearly series keep their day: a series on the 31st falls on the last day of shorter months and returns to the 31st afterwards. Moving the due date of the open task sets the new day.
+
 > [!TIP]
 > Without a due date, the next repetition counts from the day the task was completed.
 

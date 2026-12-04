@@ -184,6 +184,8 @@ Für regelmäßige Arbeiten – Monatsabschluss, Zugriffsrechte prüfen, Backup-
 
 Sobald die Aufgabe **erledigt** ist, legt Knowstead die nächste automatisch in der ersten Spalte an: gleicher Titel, gleiche verantwortliche Person, Beginn und Fälligkeit um das Intervall verschoben, Checkliste wieder offen. Liegt die Aufgabe weit zurück, springt der nächste Termin in die Zukunft – verpasste Termine werden nicht nachgeholt.
 
+Monats- und Jahresserien behalten ihren Tag: Eine Serie am 31. fällt in kürzeren Monaten auf deren letzten Tag und kehrt danach zum 31. zurück. Wer den Termin der offenen Aufgabe verlegt, legt damit den neuen Tag fest.
+
 > [!TIP]
 > Ohne Fälligkeit zählt die nächste Wiederholung ab dem Tag, an dem die Aufgabe erledigt wurde.
 

@@ -7,6 +7,7 @@ import type { TaskRecurrence, Board, ChecklistItem, Task, TaskDependencyInput, T
 import { localeTag, useI18n, type Locale } from '../../i18n';
 import { useToast } from '../../lib/toast';
 import { useDialogs } from '../../lib/dialogs';
+import { localDay } from '../../lib/utils';
 import { Avatar, Badge, Button, Field, IconButton, Input, Modal, Popover, Select, Switch, Textarea, cx } from '../../components/ui';
 import { PagePicker, TagInput, useUserSearch } from '../../components/Pickers';
 import { BlockedBadge, DependencyBadge, DependencyEditor } from './TaskDependencies';
@@ -26,9 +27,7 @@ export function formatDue(date: string | null, locale: Locale): string {
 export function DueBadge({ task }: { task: Pick<Task, 'dueDate' | 'status' | 'overdue'> }) {
   const { t, locale } = useI18n();
   if (!task.dueDate) return null;
-  const today = new Date().toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  const color = task.status === 'done' ? 'gray' : task.overdue ? 'red' : task.dueDate === today || task.dueDate === tomorrow ? 'yellow' : 'gray';
+  const color = task.status === 'done' ? 'gray' : task.overdue ? 'red' : task.dueDate === localDay() || task.dueDate === localDay(1) ? 'yellow' : 'gray';
   return (
     <Badge color={color} title={t('tasks.due')}>
       {task.overdue && task.status !== 'done' ? <AlertTriangle size={11} /> : <CalendarClock size={11} />} {formatDue(task.dueDate, locale)}

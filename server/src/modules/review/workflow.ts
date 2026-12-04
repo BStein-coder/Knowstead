@@ -19,6 +19,7 @@ import type { AuthContext } from '../../core/permissions.ts';
 import type { PageRow, SpaceRow, UserRef } from '../../core/types.ts';
 import { Db, nowIso, parseJson } from '../../db/database.ts';
 import { badRequest, forbidden, notFound } from '../../core/errors.ts';
+import { localDay } from '../../core/day.ts';
 import { pageUrl } from '../pages/service.ts';
 import type { ReviewRow } from './service.ts';
 
@@ -88,10 +89,6 @@ export interface DecisionRight {
 }
 
 const MAX_STAGES = 6;
-
-function localDay(date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 export class ApprovalWorkflowService {
   private readonly s: Services;

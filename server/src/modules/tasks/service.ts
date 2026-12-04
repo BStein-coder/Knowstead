@@ -12,6 +12,7 @@ import type { AuthContext } from '../../core/permissions.ts';
 import type { SpaceRow, UserRef } from '../../core/types.ts';
 import { nowIso, parseJson } from '../../db/database.ts';
 import { badRequest, notFound } from '../../core/errors.ts';
+import { localDay } from '../../core/day.ts';
 import { pageUrl } from '../pages/service.ts';
 import { translator, type Locale } from '../../core/i18n.ts';
 import type { DependencyDto, DependencyInput, DependencyRow } from './dependencies.ts';
@@ -74,6 +75,11 @@ export interface TaskRow {
 export interface Recurrence {
   freq: 'daily' | 'weekly' | 'monthly' | 'yearly';
   interval: number;
+}
+
+/** Gespeicherte Form: Monats- und Jahresserien merken sich zusätzlich ihren Wunschtag (1–31), siehe `seriesDay`. */
+interface StoredRecurrence extends Recurrence {
+  day?: number;
 }
 
 export interface ChecklistItem {
@@ -200,10 +206,6 @@ function checklistProgress(items: ChecklistItem[]): number | null {
   return Math.round((items.filter((c) => c.done).length / items.length) * 100);
 }
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export class TaskService {
   private readonly s: Services;
 
@@ -230,7 +232,7 @@ export class TaskService {
               COALESCE(SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END), 0) AS done,
               COALESCE(SUM(CASE WHEN status != 'done' AND due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END), 0) AS overdue
          FROM tasks WHERE board_id = ? AND deleted_at IS NULL`,
-      today(),
+      localDay(),
       row.id,
     ) ?? { total: 0, done: 0, overdue: 0 };
     return {
@@ -454,7 +456,7 @@ export class TaskService {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       completedAt: row.completed_at,
-      overdue: row.status !== 'done' && !!row.due_date && row.due_date < today(),
+      overdue: row.status !== 'done' && !!row.due_date && row.due_date < localDay(),
       recurrence: cleanRecurrence(parseJson<Recurrence | null>(row.recurrence, null)),
       seriesId: row.series_id,
       progressFromChecklist: row.progress_from_checklist !== 0,
@@ -520,7 +522,7 @@ export class TaskService {
     ];
     const name = board.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'plan';
     return {
-      filename: `${name}-${new Date().toISOString().slice(0, 10)}.csv`,
+      filename: `${name}-${localDay()}.csv`,
       csv: `\ufeff${lines.map((l) => l.map(cell).join(';')).join('\r\n')}\r\n`,
     };
   }
@@ -608,7 +610,7 @@ export class TaskService {
     return rows.map((r) => this.toDto(auth, r, boards.get(r.board_id), deps, commentCounts, unread));
   }
 
-  create(auth: AuthContext, boardId: number, input: TaskInput, options: { notify?: boolean; seriesId?: number | null } = {}): TaskDto {
+  create(auth: AuthContext, boardId: number, input: TaskInput, options: { notify?: boolean; seriesId?: number | null; seriesDay?: number } = {}): TaskDto {
     const board = this.boardRow(boardId);
     const space = this.spaceOf(board);
     this.s.perms.requireSpace(auth, space, 'edit');
@@ -654,7 +656,7 @@ export class TaskService {
         now,
         now,
         status === 'done' ? now : null,
-        input.recurrence ? JSON.stringify(cleanRecurrence(input.recurrence)) : null,
+        input.recurrence ? JSON.stringify(storedRecurrence(input.recurrence, options.seriesDay)) : null,
         options.seriesId ?? null,
         fromChecklist ? 1 : 0,
       );
@@ -731,7 +733,8 @@ export class TaskService {
         JSON.stringify(checklist),
         input.position ?? row.position,
         now,
-        input.recurrence !== undefined ? (input.recurrence ? JSON.stringify(cleanRecurrence(input.recurrence)) : null) : row.recurrence,
+        // Die Oberfläche schickt die Regel bei jedem Speichern mit, ohne den gemerkten Wunschtag – er bleibt erhalten
+        input.recurrence !== undefined ? (input.recurrence ? JSON.stringify(storedRecurrence(input.recurrence, parseJson<StoredRecurrence | null>(row.recurrence, null)?.day)) : null) : row.recurrence,
         fromChecklist ? 1 : 0,
         status,
         now,
@@ -833,11 +836,13 @@ export class TaskService {
    * Die Wiederholung wandert zur neuen Aufgabe; verpasste Termine werden übersprungen.
    */
   private spawnNext(auth: AuthContext, task: TaskRow, board: BoardRow): void {
-    const rule = cleanRecurrence(parseJson<Recurrence | null>(task.recurrence, null));
+    const stored = parseJson<StoredRecurrence | null>(task.recurrence, null);
+    const rule = cleanRecurrence(stored);
     if (!rule) return;
-    const base = task.due_date ?? today();
-    let next = advance(base, rule);
-    for (let guard = 0; next < today() && guard < 1000; guard++) next = advance(next, rule);
+    const base = task.due_date ?? localDay();
+    const day = byMonth(rule) ? seriesDay(base, stored?.day) : undefined;
+    let next = advance(base, rule, day);
+    for (let guard = 0; next < localDay() && guard < 1000; guard++) next = advance(next, rule, day);
     const shift = daysBetween(base, next);
     // Eine ältere Aufgabe mit vertauschten Terminen bekäme sonst keine Nachfolgerin (die Prüfung lehnt sie ab)
     const shifted = task.start_date ? shiftDay(task.start_date, shift) : null;
@@ -861,7 +866,7 @@ export class TaskService {
           checklist: parseJson<ChecklistItem[]>(task.checklist, []).map((c) => ({ text: c.text, done: false })),
           recurrence: rule,
         },
-        { notify: false, seriesId },
+        { notify: false, seriesId, seriesDay: day },
       );
       this.s.db.run('UPDATE tasks SET recurrence = NULL, series_id = ? WHERE id = ?', seriesId, task.id);
     } catch (err) {
@@ -899,7 +904,7 @@ export class TaskService {
   runReminders(now = new Date(), options: { force?: boolean } = {}): { before: number; overdue: number } {
     const result = { before: 0, overdue: 0 };
     if (!options.force && now.getHours() < this.s.settings.get('mailDigestHour')) return result;
-    const day = localDate(now);
+    const day = localDay(now);
     const horizon = shiftDay(day, 14);
     const rows = this.s.db.all<TaskRow & { space_id: number }>(
       `SELECT t.*, b.space_id FROM tasks t JOIN task_boards b ON b.id = t.board_id
@@ -1023,8 +1028,31 @@ export function cleanRecurrence(value: Recurrence | null | undefined): Recurrenc
   return { freq: value.freq, interval: Math.max(1, Math.min(52, interval)) };
 }
 
-function localDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+/** Rechnet die Serie in Monaten? Nur dann gibt es einen Wunschtag. */
+function byMonth(rule: Recurrence): boolean {
+  return rule.freq === 'monthly' || rule.freq === 'yearly';
+}
+
+function storedRecurrence(value: Recurrence, day: number | undefined): StoredRecurrence | null {
+  const rule = cleanRecurrence(value);
+  return rule && day && byMonth(rule) ? { ...rule, day } : rule;
+}
+
+/** Letzter Tag des Monats, in dem `date` (UTC) liegt. */
+function lastOfMonth(date: Date): number {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
+/**
+ * Wunschtag einer Monats- oder Jahresserie. Ein 28.02. kann „am 28.“ meinen oder ein gekürzter 31. sein – deshalb
+ * wird der Tag gemerkt. Er gilt, solange der Termin zu ihm passt; wurde der Termin auf einen anderen Tag gelegt,
+ * zählt ab dann dieser.
+ */
+export function seriesDay(due: string, remembered?: number): number {
+  const d = new Date(`${due.slice(0, 10)}T00:00:00.000Z`);
+  const date = d.getUTCDate();
+  const fits = Number.isInteger(remembered) && remembered! >= 1 && remembered! <= 31 && Math.min(remembered!, lastOfMonth(d)) === date;
+  return fits ? remembered! : date;
 }
 
 /** Tage auf ein ISO-Datum (YYYY-MM-DD) addieren. */
@@ -1038,16 +1066,18 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00.000Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00.000Z`)) / 86400_000);
 }
 
-/** Nächster Termin einer Serie; Monatsenden werden begrenzt (31.01. → 28./29.02.). */
-export function advance(day: string, rule: Recurrence): string {
+/**
+ * Nächster Termin einer Serie. Gibt es den Tag im Zielmonat nicht, gilt dessen letzter (31.01. → 28./29.02.).
+ * `wanted` ist der Wunschtag der Serie – mit ihm kehrt sie danach wieder zum 31. zurück.
+ */
+export function advance(day: string, rule: Recurrence, wanted?: number): string {
   if (rule.freq === 'daily') return shiftDay(day, rule.interval);
   if (rule.freq === 'weekly') return shiftDay(day, 7 * rule.interval);
   const d = new Date(`${day.slice(0, 10)}T00:00:00.000Z`);
-  const date = d.getUTCDate();
+  const date = wanted ?? d.getUTCDate();
   d.setUTCDate(1);
   if (rule.freq === 'monthly') d.setUTCMonth(d.getUTCMonth() + rule.interval);
   else d.setUTCFullYear(d.getUTCFullYear() + rule.interval);
-  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(date, last));
+  d.setUTCDate(Math.min(date, lastOfMonth(d)));
   return d.toISOString().slice(0, 10);
 }

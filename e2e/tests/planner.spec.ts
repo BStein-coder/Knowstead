@@ -141,6 +141,24 @@ test.describe('Plan: Haken und Karten in Bewegung', () => {
   });
 });
 
+test.describe('Fälligkeit kurz nach Mitternacht', () => {
+  test.use({ storageState: AUTH.editor });
+
+  test('„morgen fällig“ richtet sich nach dem Tag am Ort, nicht nach UTC', async ({ page, seed }) => {
+    const plan = await createPlan(page, seed, [
+      { title: 'Morgen dran', body: { dueDate: '2031-05-11' } },
+      { title: 'Erst übermorgen', body: { dueDate: '2031-05-12' } },
+    ]);
+    // 00:30 Uhr in Berlin (Zeitzone der Tests) – in UTC ist noch der Vortag
+    await page.clock.setFixedTime(new Date('2031-05-10T00:30:00+02:00'));
+    await page.goto(`/s/${seed.spaceKey}/tasks?board=${plan.id}`);
+    await ready(page);
+    const due = (title: string) => page.locator('.task-card', { hasText: title }).locator('.badge', { hasText: 'Mai' });
+    await expect(due('Morgen dran')).toHaveClass(/badge-yellow/);
+    await expect(due('Erst übermorgen')).toHaveClass(/badge-gray/);
+  });
+});
+
 test.describe('Meine Aufgaben und Kalender', () => {
   test.use({ storageState: AUTH.editor });
 
