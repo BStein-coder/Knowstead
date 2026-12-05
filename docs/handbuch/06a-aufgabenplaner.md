@@ -176,9 +176,11 @@ Voraussetzung ist immer das **Leserecht im Bereich**; archivierte Bereiche sind 
 Unter **Auslastung** (linke Navigation) steht je Person und Kalenderwoche, wie viele Stunden verplant sind – im Verhältnis zu den Wochenstunden:
 
 - Gerechnet wird der **Restaufwand** offener Aufgaben (Aufwand × offener Anteil). Er verteilt sich gleichmäßig auf **Montag bis Freitag** zwischen heute bzw. dem Beginn und der Fälligkeit und gleichmäßig auf alle Beteiligten. Eine Aufgabe nur mit Beginn belegt eine Arbeitswoche ab dann.
-- **Überfälliges** zählt in die laufende Woche. Die laufende Woche hat nur die Kapazität ihrer **verbleibenden Arbeitstage**.
+- **Überfälliges** zählt in die laufende Woche. Die laufende Woche hat nur die Kapazität ihrer **verbleibenden Arbeitstage**; am Wochenende beginnt die Ansicht mit der kommenden Woche.
 - Je dunkler das Feld, desto voller die Woche; **über 100 %** ist es rot gerahmt und trägt ein Warnzeichen.
-- Aufgaben **ohne Termin** und **ohne Aufwandsschätzung** stehen gesondert – sie fehlen in den Wochen.
+- Aufgaben **ohne Aufwandsschätzung** erscheinen in ihren Wochen als Anzahl (gestrichelter Rahmen), zählen aber mit 0 Stunden. Prozentwerte gibt es erst mit dem **Aufwand (Stunden)** in der Aufgabe.
+- **„1 fällig“** unter einer Zahl nennt die Aufgaben, deren Fälligkeit in dieser Woche liegt.
+- Aufgaben **ohne Termin** stehen gesondert – sie fehlen in den Wochen.
 - Ein Klick auf eine Zeile zeigt die Aufgaben dahinter. Der Reiter **Teams** fasst die Mitglieder zusammen, samt Team-Aufgaben, bei denen noch niemand eingetragen ist.
 
 Ohne das Recht **Auslastung einsehen** sieht jede Person nur sich selbst. Mit dem Recht erscheinen alle Personen und Teams; die **Summen** enthalten auch Aufgaben aus Bereichen, die man nicht lesen darf (sonst wirkte jemand frei, der es nicht ist) – deren Titel erscheinen nirgends. Persönliche Bereiche zählen nur, wenn man sie lesen darf.

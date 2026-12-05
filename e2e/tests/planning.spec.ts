@@ -126,12 +126,16 @@ test.describe('Projektplanung', () => {
     }
   });
 
-  test('Auslastung zeigt Personen und Teams je Woche', async ({ page }) => {
+  test('Auslastung zeigt Personen und Teams je Woche', async ({ page, seed }) => {
+    // Ohne Aufwandsschätzung: Die Wochen zeigen die Aufgabe trotzdem
+    await post(page, `/api/v1/boards/${boardId}/tasks`, { title: unique('Ohne Aufwand'), assigneeId: seed.editorId, dueDate: offsetDay(30) });
     await page.goto('/workload');
     await ready(page);
     await expect(page.getByRole('heading', { name: 'Auslastung', level: 1 })).toBeVisible();
     const row = page.locator('.workload-table tbody tr', { hasText: EDITOR.displayName }).first();
     await expect(row.locator('.load-percent').first()).toContainText('%');
+    await expect(row.locator('.workload-facts')).toContainText('ohne Schätzung');
+    await expect(row.locator('.load-due').first()).toContainText('fällig');
     await row.locator('.workload-name').click();
     await expect(page.locator('.workload-detail')).toContainText(taskTitle);
     await expectAccessible(page, '.workload-page');

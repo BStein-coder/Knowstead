@@ -165,9 +165,11 @@ In the tab **Roles**, project leads and space administrators give roles to peopl
 **Workload** (left navigation) shows per person and calendar week how many hours are planned – in relation to the weekly hours:
 
 - What counts is the **remaining effort** of open tasks (effort × open share). It is spread evenly over **Monday to Friday** between today or the start date and the due date, and evenly over everyone involved. A task with only a start date occupies one working week from then.
-- **Overdue** work counts towards the current week. The current week only has the capacity of its **remaining working days**.
+- **Overdue** work counts towards the current week. The current week only has the capacity of its **remaining working days**; at weekends the view starts with the coming week.
 - The darker the field, the fuller the week; **above 100 %** it is framed in red and carries a warning sign.
-- Tasks **without a date** and **without an effort estimate** are listed separately – they are missing from the weeks.
+- Tasks **without an effort estimate** appear in their weeks as a number (dashed frame) but count as 0 hours. Percentages only appear once the task has an **Effort (hours)**.
+- **“1 due”** below a figure names the tasks whose due date falls into that week.
+- Tasks **without a date** are listed separately – they are missing from the weeks.
 - A click on a row shows the tasks behind it. The tab **Teams** sums up the members, including team tasks nobody is assigned to yet.
 
 Without the permission **View workload**, everyone only sees themselves. With it, all people and teams appear; the **totals** also contain tasks from spaces you may not read (otherwise someone would look free who is not) – their titles appear nowhere. Personal spaces only count if you may read them.

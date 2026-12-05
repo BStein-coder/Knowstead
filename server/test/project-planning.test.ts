@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, createTestApp } from './helpers.ts';
-import { spreadTask, mondayOf, workdaysLeft } from '../src/modules/tasks/workload.ts';
+import { spreadTask, mondayOf, nextWorkday, workdaysLeft } from '../src/modules/tasks/workload.ts';
 import { localDay } from '../src/core/day.ts';
 import { shiftDay } from '../src/modules/tasks/service.ts';
 
@@ -276,6 +276,23 @@ test('Auslastung: Verteilung auf Arbeitstage', () => {
   );
   assert.equal(workdaysLeft('2026-12-14', '2026-12-10'), 5);
   assert.equal(workdaysLeft('2026-11-30', '2026-12-10'), 0);
+  assert.equal(spread(null, '2026-12-18', null).dueWeek, 1);
+  assert.equal(spread(null, '2026-12-01', null).dueWeek, null, 'Überfälliges ist nicht „in dieser Woche fällig“');
+});
+
+test('Auslastung am Wochenende: Anstehendes beginnt am Montag', () => {
+  // Samstag, 5. Dezember 2026
+  const today = '2026-12-05';
+  assert.deepEqual(['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'].map(nextWorkday), ['2026-12-04', '2026-12-07', '2026-12-07', '2026-12-07']);
+  const weeks = ['2026-12-07', '2026-12-14'];
+  const spread = (due: string, effort: number | null) => spreadTask({ start_date: null, due_date: due, effort_hours: effort, progress: 0 }, today, weeks);
+  const hours = (s: ReturnType<typeof spread>) => weeks.map((_, i) => s.weeks.get(i) ?? 0);
+  assert.deepEqual(hours(spread('2026-12-01', 8)), [8, 0], 'Überfälliges');
+  assert.deepEqual(hours(spread('2026-12-05', 8)), [8, 0], 'heute (Samstag) fällig');
+  assert.deepEqual(hours(spread('2026-12-18', 20)), [10, 10]);
+  // Ohne Schätzung: in den Wochen eingetragen, mit 0 Stunden
+  const open = spread('2026-12-16', null);
+  assert.deepEqual([[...open.weeks.keys()], hours(open), open.dueWeek], [[0, 1], [0, 0], 1]);
 });
 
 test('Auslastung und „Anwender prüfen“', async (t) => {
@@ -335,6 +352,18 @@ test('Auslastung und „Anwender prüfen“', async (t) => {
       data = ok(await admin.get('/api/v1/planner/workload'));
       assert.equal(total(data.people.find((p: any) => p.user.displayName === 'Max')), 10);
       assert.equal((await admin.get('/api/v1/planner/workload?from=irgendwann')).status, 400);
+    });
+
+    await t.test('Ohne Schätzung: in den Wochen gezählt, mit Fälligkeit', async () => {
+      const dueDate = shiftDay(mondayOf(localDay()), 9);
+      const task = ok(await admin.post(`/api/v1/boards/${board.id}/tasks`, { title: 'Offen', assigneeId: ids.vic, dueDate }));
+      const data = ok(await admin.get('/api/v1/planner/workload'));
+      const week = data.weeks.findIndex((w: any) => w.start <= dueDate && dueDate <= w.end);
+      assert.ok(week >= 0);
+      assert.ok(data.weeks[0].workdays > 0, 'die erste Woche hat noch Arbeitstage – auch am Wochenende');
+      const row = data.people.find((p: any) => p.user.displayName === 'Vic');
+      assert.deepEqual([row.tasks[week], row.tasksDue[week], row.tasksUnestimated[week], row.hours[week]], [1, 1, 1, 0]);
+      ok(await admin.del(`/api/v1/tasks/${task.id}`));
     });
 
     await t.test('„Anwender prüfen“: nur Administratoren, Rechte mit Herkunft, sichtbare Aufgaben', async () => {

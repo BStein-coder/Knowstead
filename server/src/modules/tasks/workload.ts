@@ -3,10 +3,12 @@
  *
  * Gerechnet wird mit dem **Restaufwand** offener Aufgaben (Aufwand × offener Anteil). Er verteilt sich gleichmäßig
  * auf die Arbeitstage (Montag–Freitag) zwischen heute bzw. dem Beginn und der Fälligkeit und gleichmäßig auf alle
- * Beteiligten (verantwortlich und mitwirkend). Überfälliges zählt in die laufende Woche; Aufgaben ohne Termin
- * erscheinen gesondert. Weil sich der Rest auf die verbleibenden Tage verteilt, nennt jede Woche ihre
- * **verbleibenden Arbeitstage** – die laufende Woche hat entsprechend weniger Kapazität. Feiertage und Abwesenheiten
- * sind nicht berücksichtigt. Pläne mit Status „Pausiert“ oder „Abgeschlossen“ und archivierte Bereiche zählen nicht.
+ * Beteiligten (verantwortlich und mitwirkend). Überfälliges zählt in die laufende Woche; am Wochenende beginnt alles
+ * Anstehende am Montag, und die Ansicht startet mit der kommenden Woche. Aufgaben ohne Termin erscheinen gesondert,
+ * Aufgaben ohne Schätzung zählen in ihren Wochen als Anzahl mit 0 Stunden. Weil sich der Rest auf die verbleibenden
+ * Tage verteilt, nennt jede Woche ihre **verbleibenden Arbeitstage** – die laufende Woche hat entsprechend weniger
+ * Kapazität. Feiertage und Abwesenheiten sind nicht berücksichtigt. Pläne mit Status „Pausiert“ oder
+ * „Abgeschlossen“ und archivierte Bereiche zählen nicht.
  *
  * Wer die Auslastung anderer sehen darf („Auslastung einsehen“), bekommt die **Summen** auch aus Bereichen ohne
  * Leserecht – sonst wirkte jemand frei, der es nicht ist. Titel liefert diese Auswertung nirgends; Persönliche
@@ -25,6 +27,10 @@ export interface WorkloadEntry {
   hours: number[];
   /** Aufgaben, deren Zeitraum die Woche berührt */
   tasks: number[];
+  /** davon in dieser Woche fällig (Überfälliges zählt hier nicht) */
+  tasksDue: number[];
+  /** davon ohne Aufwandsschätzung – ihre Stunden fehlen in der Woche */
+  tasksUnestimated: number[];
   /** offene Aufgaben insgesamt */
   open: number;
   overdue: number;
@@ -81,6 +87,8 @@ interface Spread {
   hours: number | null;
   /** Anteil der Stunden je angezeigter Woche (Index → Stunden), auch mit 0 Stunden eingetragen */
   weeks: Map<number, number>;
+  /** Index der angezeigten Woche, in der die Aufgabe fällig wird */
+  dueWeek: number | null;
   scheduled: boolean;
   overdue: boolean;
 }
@@ -106,6 +114,12 @@ function workingDays(from: string, to: string): string[] {
   return days.length ? days : [to];
 }
 
+/** Der Tag selbst, am Wochenende der folgende Montag. */
+export function nextWorkday(day: string): string {
+  const w = weekday(day);
+  return w === 6 ? shiftDay(day, 2) : w === 0 ? shiftDay(day, 1) : day;
+}
+
 /** Arbeitstage (Montag–Freitag) der Woche ab `monday`, die heute oder später liegen. */
 export function workdaysLeft(monday: string, today: string): number {
   return [0, 1, 2, 3, 4].filter((offset) => shiftDay(monday, offset) >= today).length;
@@ -115,33 +129,37 @@ export function spreadTask(row: { start_date: string | null; due_date: string | 
   const hours = row.effort_hours === null ? null : Math.max(0, (row.effort_hours * (100 - row.progress)) / 100);
   const weeks = new Map<number, number>();
   const { start_date: start, due_date: due } = row;
-  if (!start && !due) return { hours, weeks, scheduled: false, overdue: false };
+  if (!start && !due) return { hours, weeks, dueWeek: null, scheduled: false, overdue: false };
   const overdue = !!due && due < today;
-  let begin = start && start > today ? start : today;
+  // Der nächste Tag, an dem gearbeitet wird – sonst landete am Wochenende alles Anstehende in der abgelaufenen Woche
+  const now = nextWorkday(today);
+  let begin = start && start > now ? start : now;
   // Nur mit Beginn: eine Arbeitswoche ab dann
   let end = due ?? shiftDay(begin, 4);
-  if (overdue) {
-    // Überfälliges ist jetzt zu tun
-    begin = today;
-    end = today;
+  // Überfälliges (und am Wochenende Fälliges) ist als Erstes zu tun
+  const pressing = !!due && due < now;
+  if (pressing) {
+    begin = now;
+    end = now;
   }
   if (begin > end) begin = end;
   const days = workingDays(begin, end);
   const perDay = (hours ?? 0) / days.length;
   const first = weekStarts[0];
   for (const day of days) {
-    // Wochenende bei Überfälligem (heute ist Samstag/Sonntag): zählt in die laufende Woche
     const monday = mondayOf(day);
     if (monday < first) continue;
     const index = weekStarts.indexOf(monday);
     if (index < 0) continue;
     weeks.set(index, (weeks.get(index) ?? 0) + perDay);
   }
-  return { hours, weeks, scheduled: true, overdue };
+  const dueIndex = due && !pressing ? weekStarts.indexOf(mondayOf(due)) : -1;
+  return { hours, weeks, dueWeek: dueIndex < 0 ? null : dueIndex, scheduled: true, overdue };
 }
 
 function summarize(items: { spread: Spread; share: number }[], weekCount: number): WorkloadEntry {
-  const entry: WorkloadEntry = { hours: Array(weekCount).fill(0), tasks: Array(weekCount).fill(0), open: 0, overdue: 0, unscheduled: { tasks: 0, hours: 0 }, unestimated: 0 };
+  const zeros = (): number[] => Array(weekCount).fill(0);
+  const entry: WorkloadEntry = { hours: zeros(), tasks: zeros(), tasksDue: zeros(), tasksUnestimated: zeros(), open: 0, overdue: 0, unscheduled: { tasks: 0, hours: 0 }, unestimated: 0 };
   // Eine Aufgabe kann mehrfach vorkommen (zwei Teammitglieder) – gezählt wird sie einmal, ihre Stunden je Anteil
   const seen = new Set<number>();
   const seenWeek = new Set<string>();
@@ -161,6 +179,8 @@ function summarize(items: { spread: Spread; share: number }[], weekCount: number
       if (!seenWeek.has(`${index}:${id}`)) {
         seenWeek.add(`${index}:${id}`);
         entry.tasks[index]++;
+        if (spread.dueWeek === index) entry.tasksDue[index]++;
+        if (spread.hours === null) entry.tasksUnestimated[index]++;
       }
     }
   }
@@ -185,7 +205,8 @@ export class WorkloadService {
       throw badRequest('Ungültiges Datum – bitte einen Tag zwischen 1970 und 2199 im Format JJJJ-MM-TT angeben');
     }
     const weekCount = Math.max(1, Math.min(MAX_WEEKS, Math.round(options.weeks ?? 6)));
-    const first = mondayOf(from);
+    // Am Wochenende gibt es in der laufenden Woche nichts mehr zu planen: Die Ansicht beginnt mit der kommenden
+    const first = mondayOf(from >= today ? nextWorkday(from) : from);
     const weekStarts = Array.from({ length: weekCount }, (_, i) => shiftDay(first, 7 * i));
 
     const spaces = this.s.db.all<SpaceRow>('SELECT * FROM spaces WHERE archived_at IS NULL');

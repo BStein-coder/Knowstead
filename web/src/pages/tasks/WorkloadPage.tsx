@@ -162,6 +162,8 @@ export default function WorkloadPage() {
         </div>
       </div>
 
+      {unestimated > 0 && <Alert variant="info">{unestimated === 1 ? t('planning.workload.unestimatedOne') : t('planning.workload.unestimated', { n: unestimated })}</Alert>}
+
       {(showTeams ? teams.length : people.length) === 0 ? (
         <EmptyState icon={Users} title={showTeams ? t('planning.workload.noTeams') : t('planning.workload.noPeople')} text={showTeams ? t('planning.workload.noTeamsHint') : undefined} />
       ) : (
@@ -234,8 +236,11 @@ export default function WorkloadPage() {
             {t(`planning.workload.level.${level}`)}
           </li>
         ))}
+        <li>
+          <span className="load-swatch load-open" aria-hidden="true" />
+          {t('planning.workload.legendOpen')}
+        </li>
       </ul>
-      {unestimated > 0 && <p className="small muted">{unestimated === 1 ? t('planning.workload.unestimatedOne') : t('planning.workload.unestimated', { n: unestimated })}</p>}
       <p className="small muted">{t('planning.workload.method')}</p>
     </div>
   );
@@ -312,6 +317,7 @@ function LoadRow({
   const line = [
     ...facts,
     entry.open === 1 ? t('planning.workload.openOne') : t('planning.workload.open', { n: entry.open }),
+    entry.unestimated > 0 ? t('planning.workload.withoutEstimate', { n: entry.unestimated }) : '',
     entry.unscheduled.tasks > 0 ? t('planning.workload.unscheduled', { n: entry.unscheduled.tasks, h: hoursText(entry.unscheduled.hours) }) : '',
   ].filter(Boolean);
   return (
@@ -335,10 +341,25 @@ function LoadRow({
         const level = loadLevel(hours, capacity);
         const percent = capacity > 0 ? Math.round((hours / capacity) * 100) : null;
         const count = entry.tasks[i] ?? 0;
-        const detail = `${t('tasks.weekShort', { n: isoWeek(week.start) })}: ${t('planning.workload.cell', { h: hoursText(hours), c: hoursText(capacity) })} · ${count === 1 ? t('planning.workload.taskOne') : t('planning.workload.tasks', { n: count })}`;
+        const due = entry.tasksDue[i] ?? 0;
+        const missing = entry.tasksUnestimated[i] ?? 0;
+        const countText = count === 1 ? t('planning.workload.taskOne') : t('planning.workload.tasks', { n: count });
+        const dueText = due > 0 ? t('planning.workload.dueInWeek', { n: due }) : '';
+        const detail = [
+          `${t('tasks.weekShort', { n: isoWeek(week.start) })}: ${t('planning.workload.cell', { h: hoursText(hours), c: hoursText(capacity) })}`,
+          countText,
+          dueText,
+          missing > 0 ? t('planning.workload.withoutEstimate', { n: missing }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        // Aufgaben ohne Schätzung ergeben keine Stunden – die Woche soll trotzdem nicht leer wirken
+        const uncounted = level === 'none' && missing > 0;
         return (
-          <td key={week.start} className={cx('load-cell', `load-${level}`)} title={detail}>
-            {level === 'none' ? (
+          <td key={week.start} className={cx('load-cell', `load-${level}`, uncounted && 'load-open')} title={detail}>
+            {uncounted ? (
+              <span className="load-percent">{countText}</span>
+            ) : level === 'none' ? (
               <span className="muted">{capacity > 0 ? '–' : ''}</span>
             ) : (
               <>
@@ -348,8 +369,10 @@ function LoadRow({
                   {level === 'over' && <span className="sr-only"> ({t('planning.workload.level.over')})</span>}
                 </span>
                 <span className="load-hours">{t('planning.workload.cellShort', { h: hoursText(hours), c: hoursText(capacity) })}</span>
+                {missing > 0 && <span className="load-hours">{t('planning.workload.plusWithoutEstimate', { n: missing })}</span>}
               </>
             )}
+            {dueText && <span className="load-due">{dueText}</span>}
           </td>
         );
       })}

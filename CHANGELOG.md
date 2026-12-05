@@ -9,6 +9,16 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [2.3.1] – 2026-12-05
+
+### Behoben
+
+- **Auslastung ohne Aufwandsschätzung**: Wochen mit Aufgaben, aber ohne geschätzten Aufwand, sahen leer aus. Sie
+  zeigen jetzt die Zahl der Aufgaben und die in der Woche fälligen; ein Hinweis über der Tabelle sagt, wo man den
+  Aufwand einträgt.
+- **Auslastung am Wochenende**: Überfälliges zählte in die abgelaufene Woche ohne Arbeitstage und erschien dort als
+  Überlast. Die Ansicht beginnt jetzt mit der kommenden Woche.
+
 ## [2.3.0] – 2026-12-04
 
 Aufgaben und Projekte lernen Planung: Teams, Standorte, Risiken, Projektrollen, Auslastung – und eine Ansicht, die

@@ -916,6 +916,9 @@ export interface Task {
 /* ------------------------------------------------------------------ */
 
 export interface WorkloadEntry {
+  /** je Woche: davon fällig bzw. ohne Aufwandsschätzung */
+  tasksDue: number[];
+  tasksUnestimated: number[];
   /** Restaufwand in Stunden je Woche */
   hours: number[];
   /** Aufgaben, deren Zeitraum die Woche berührt */

@@ -1232,6 +1232,12 @@
   border-bottom: none;
 }
 
+/* Hinweise stehen sonst bündig an Kennzahlen bzw. Tabelle */
+.workload-bar + .alert,
+.alert:has(+ .plan-stats) {
+  margin-bottom: 0.8rem;
+}
+
 .table-scroll {
   overflow-x: auto;
 }
@@ -1369,6 +1375,31 @@
 
 .load-over .load-percent svg {
   color: var(--danger-fg);
+}
+
+/* Nur Aufgaben ohne Schätzung: keine Füllung (es gibt keinen Wert), aber ein gestrichelter Rahmen */
+.workload-table td.load-open,
+.load-swatch.load-open {
+  outline: 1px dashed var(--text-faint);
+  outline-offset: -4px;
+}
+
+.load-swatch.load-open {
+  outline-offset: -1px;
+}
+
+/* „3 Aufgaben“ bleibt auch in schmalen Wochenspalten in einer Zeile */
+.load-open .load-percent {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.load-due {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .load-hours {
