@@ -151,7 +151,7 @@ test('KI, Aufgabenplaner, Zwischenablage, Duplizieren, Stichwörter', async (t) 
       assert.equal(moved.body.progress, 100);
 
       const reopened = await admin.patch(`/api/v1/tasks/${task.body.id}`, { status: 'open', bucket: 'doing' });
-      assert.equal(reopened.body.status, 'open');
+      assert.equal(reopened.body.status, 'doing', 'mittlere Spalte → in Arbeit');
       assert.equal(reopened.body.completedAt, null);
       assert.equal(reopened.body.progress, 0, 'wieder geöffnet → Fortschritt zurückgesetzt');
 
@@ -173,6 +173,20 @@ test('KI, Aufgabenplaner, Zwischenablage, Duplizieren, Stichwörter', async (t) 
 
       const viaBucket = await admin.patch(`/api/v1/tasks/${task.body.id}`, { bucket: 'done', status: 'open' });
       assert.equal(viaBucket.body.status, 'done', 'Spaltenwechsel nach „Erledigt“ schließt ab');
+
+      // Ein unverändert mitgeschicktes „erledigt“ hält eine herausgenommene Karte nicht fest
+      const takenOut = await admin.patch(`/api/v1/tasks/${task.body.id}`, { bucket: 'doing', status: 'done' });
+      assert.equal(takenOut.body.status, 'doing', 'aus „Erledigt“ herausgenommen → nicht mehr erledigt');
+      assert.equal(takenOut.body.completedAt, null);
+      assert.equal(takenOut.body.progress, 0);
+
+      const markedDone = await admin.patch(`/api/v1/tasks/${task.body.id}`, { bucket: 'todo', status: 'done' });
+      assert.equal(markedDone.body.bucket, 'done', 'ausdrücklich erledigt → in die letzte Spalte');
+
+      const bornDone = await admin.post(`/api/v1/boards/${boardId}/tasks`, { title: 'Neu und fertig', bucket: 'todo', status: 'done' });
+      assert.equal(bornDone.body.bucket, 'done', 'neu angelegt mit Status „Erledigt“');
+      await admin.del(`/api/v1/tasks/${bornDone.body.id}`);
+
       await admin.patch(`/api/v1/tasks/${task.body.id}`, { bucket: 'doing' });
     });
 

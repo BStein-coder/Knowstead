@@ -18,12 +18,13 @@ test.describe('Aufgabenplaner', () => {
     const card = page.locator('.task-card').filter({ hasText: title });
     await expect(card).toBeVisible();
 
-    // Details: mir zuweisen geht über den Dialog – hier Status auf erledigt setzen
+    // Erledigen im Dialog: Die letzte Spalte ist „Erledigt“
     await card.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Aufgabe' })).toBeVisible();
     await expectAccessible(page, '[role="dialog"]');
-    await dialog.getByLabel('Status').selectOption('done');
+    await dialog.getByLabel('Spalte', { exact: true }).selectOption('done');
+    await expect(dialog.getByText('Fortschritt: 100 %')).toBeVisible();
     await dialog.getByRole('button', { name: 'Speichern' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('.task-card.done').filter({ hasText: title })).toBeVisible();

@@ -1496,7 +1496,7 @@ const de = {
     effort: 'Aufwand (Stunden)',
     effortHelp: 'Geschätzt für die ganze Aufgabe – Grundlage der Auslastung.',
     effortInvalid: 'Bitte eine Zahl zwischen 0 und 100000 angeben.',
-    ownOnlyHint: 'In diesem Plan darfst du bei deinen Aufgaben Status, Spalte, Fortschritt und die Haken der Checkliste ändern.',
+    ownOnlyHint: 'In diesem Plan darfst du bei deinen Aufgaben Spalte, Fortschritt und die Haken der Checkliste ändern.',
     tabGeneral: 'Allgemein',
     tabProject: 'Projekt',
     tabRoles: 'Rollen',
@@ -1521,7 +1521,7 @@ const de = {
     roleHelp: {
       lead: 'Alles im Plan: Aufgaben, Projektangaben und Rollen.',
       member: 'Aufgaben anlegen, ändern, verschieben und löschen.',
-      contributor: 'Bei den eigenen Aufgaben Status, Spalte, Fortschritt und Checklistenhaken ändern; im Chat schreiben.',
+      contributor: 'Bei den eigenen Aufgaben Spalte, Fortschritt und Checklistenhaken ändern; im Chat schreiben.',
     },
     assignedRoles: 'Vergebene Rollen',
     roleOf: 'Rolle von {name}',

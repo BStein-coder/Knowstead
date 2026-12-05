@@ -9,6 +9,29 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [2.4.0] – 2026-12-05
+
+### Geändert
+
+- **Der Status ergibt sich aus der Spalte**: erste Spalte = Offen, letzte = Erledigt, alle dazwischen = In Arbeit. Das
+  Feld „Status“ im Aufgabendialog entfällt; nur Pläne mit einer einzigen Spalte behalten es. Über die Schnittstelle
+  gesetzt, verschiebt der Status die Karte in die passende Spalte.
+- Beim Update werden vorhandene Aufgaben angeglichen: Erledigtes bleibt erledigt und rückt in die letzte Spalte,
+  offene Aufgaben bleiben liegen und bekommen den Status ihrer Spalte. Abgeschlossen wird dabei nichts – offene Karten
+  in der letzten Spalte gelten als „In Arbeit“. Dasselbe gilt, wenn man die Spalten eines Plans ändert.
+- Im Aufgabendialog stehen „Beginn“ und „Fällig“ nebeneinander.
+
+### Behoben
+
+- **Aufgabendialog**: Die Felder unter „Planung“ standen eingerückt in einem kaum sichtbaren Kasten. Der Abschnitt ist
+  jetzt durch Trennlinien abgesetzt, alle Felder stehen an derselben Kante, und die Risikobeschreibung nutzt die volle
+  Breite. Unter „Status“, der Risikobeschreibung und dem Hinweis im leeren Chat ist wieder Abstand.
+- **Erledigte Aufgabe zurückholen**: Wurde sie im Dialog über „Spalte“ aus der letzten Spalte genommen, zählte sie
+  trotzdem weiter als erledigt.
+- **Pläne mit nur einer Spalte**: Wurde dort eine Karte nur umsortiert, galt sie als erledigt.
+- **Aufgabe über einen Link geöffnet** (etwa aus „Auslastung“, „Meine Aufgaben“ oder einer Benachrichtigung): Nach dem
+  Speichern sprang der Dialog wieder auf.
+
 ## [2.3.1] – 2026-12-05
 
 ### Behoben

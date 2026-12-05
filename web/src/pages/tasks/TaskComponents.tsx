@@ -234,6 +234,8 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
   const [dueDate, setDueDate] = useState(task?.dueDate ?? '');
   const [startDate, setStartDate] = useState(task?.startDate ?? '');
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'normal');
+  // Der Status ergibt sich aus der Spalte (siehe Server). Nur Pläne mit einer einzigen Spalte haben dafür ein eigenes Feld
+  const doneColumn = board.buckets.length > 1 ? board.buckets[board.buckets.length - 1].id : null;
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'open');
   const [progress, setProgress] = useState(task?.progress ?? 0);
   const [progressFromChecklist, setProgressFromChecklist] = useState(task?.progressFromChecklist ?? false);
@@ -257,6 +259,16 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
     queryKey: ['board', board.id],
     queryFn: () => api.get<{ board: Board; tasks: Task[] }>(`/api/v1/boards/${board.id}`),
   });
+  // „Erledigt“ heißt 100 %; wieder geöffnet gilt der vorherige Stand, bei einer erledigten Aufgabe 0 %
+  const followDone = (done: boolean) => setProgress(done ? 100 : task && task.status !== 'done' ? task.progress : 0);
+  const chooseColumn = (next: string) => {
+    if (doneColumn && (next === doneColumn) !== (column === doneColumn)) followDone(next === doneColumn);
+    setColumn(next);
+  };
+  const chooseStatus = (next: TaskStatus) => {
+    if ((next === 'done') !== (status === 'done')) followDone(next === 'done');
+    setStatus(next);
+  };
   const checklistDone = checklist.filter((c) => c.done).length;
   const checklistProgress = checklist.length ? Math.round((checklistDone / checklist.length) * 100) : 0;
   // Schon im Plan verwendete Stichwörter vorschlagen – spart Tippen und hält die Schreibweise einheitlich
@@ -279,9 +291,9 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
   const effortValue = effort.trim() === '' ? null : Number(effort.replace(',', '.'));
   const effortInvalid = effortValue !== null && !(effortValue >= 0 && effortValue <= 100000);
 
-  /** Nur der Stand: Status, Spalte, Fortschritt und die Haken – und davon nur, was sich geändert hat. */
+  /** Nur der Stand: Spalte (bzw. Status), Fortschritt und die Haken – und davon nur, was sich geändert hat. */
   const trackingChanges = (current: Task) => ({
-    ...(status !== current.status ? { status } : {}),
+    ...(!doneColumn && status !== current.status ? { status } : {}),
     ...(column !== current.bucket ? { bucket: column } : {}),
     ...(!current.progressFromChecklist && progress !== current.progress ? { progress } : {}),
     ...(JSON.stringify(checklist) !== JSON.stringify(current.checklist) ? { checklist } : {}),
@@ -297,7 +309,7 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
         dueDate: dueDate || null,
         startDate: startDate || null,
         priority,
-        status,
+        ...(doneColumn ? {} : { status }),
         progress,
         progressFromChecklist,
         bucket: column,
@@ -384,19 +396,13 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
             <AssigneePicker value={assignee} onChange={setAssignee} disabled={readOnly} />
           </Field>
           <Field label={t('tasks.bucket')}>
-            <Select value={column} onChange={(e) => setColumn(e.target.value)} disabled={trackLocked}>
+            <Select value={column} onChange={(e) => chooseColumn(e.target.value)} disabled={trackLocked}>
               {board.buckets.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
               ))}
             </Select>
-          </Field>
-          <Field label={t('tasks.start')}>
-            <Input type="date" value={startDate} max={dueDate || undefined} onChange={(e) => setStartDate(e.target.value)} disabled={readOnly} />
-          </Field>
-          <Field label={t('tasks.due')} error={datesInvalid ? t('tasks.dateOrder') : undefined}>
-            <Input type="date" value={dueDate} min={startDate || undefined} aria-invalid={datesInvalid || undefined} onChange={(e) => setDueDate(e.target.value)} disabled={readOnly} />
           </Field>
           <Field label={t('tasks.priority')}>
             <Select value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)} disabled={readOnly}>
@@ -418,15 +424,24 @@ export function TaskDialog({ board, task, bucket, pageId, onClose }: TaskDialogP
               <option value="yearly:1">{t('tasks.repeatYearly')}</option>
             </Select>
           </Field>
-          <Field label={t('tasks.status')}>
-            <Select value={status} onChange={(e) => setStatus(e.target.value as TaskStatus)} disabled={trackLocked}>
-              {(['open', 'doing', 'done'] as const).map((st) => (
-                <option key={st} value={st}>
-                  {t(`tasks.statuses.${st}`)}
-                </option>
-              ))}
-            </Select>
+          {/* Die beiden Termine zuletzt: So stehen sie bei zwei wie bei drei Spalten des Rasters nebeneinander */}
+          <Field label={t('tasks.start')}>
+            <Input type="date" value={startDate} max={dueDate || undefined} onChange={(e) => setStartDate(e.target.value)} disabled={readOnly} />
           </Field>
+          <Field label={t('tasks.due')} error={datesInvalid ? t('tasks.dateOrder') : undefined}>
+            <Input type="date" value={dueDate} min={startDate || undefined} aria-invalid={datesInvalid || undefined} onChange={(e) => setDueDate(e.target.value)} disabled={readOnly} />
+          </Field>
+          {!doneColumn && (
+            <Field label={t('tasks.status')}>
+              <Select value={status} onChange={(e) => chooseStatus(e.target.value as TaskStatus)} disabled={trackLocked}>
+                {(['open', 'doing', 'done'] as const).map((st) => (
+                  <option key={st} value={st}>
+                    {t(`tasks.statuses.${st}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
         </div>
         <Field label={`${t('tasks.progress')}: ${progressFromChecklist ? checklistProgress : progress} %`}>
           <input

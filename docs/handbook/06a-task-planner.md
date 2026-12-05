@@ -17,7 +17,8 @@ The task planner organises work packages in **boards** with columns – similar 
 3. The columns are preset with *To do*, *In progress*, *Review* and *Done* – via the gear icon they can be renamed, coloured, added (up to 12) and sorted.
 
 > [!NOTE]
-> The **last column counts as "done"**: cards there are completed automatically, and whoever ticks off a task finds it in this column afterwards. If a column is deleted, its cards move to the first column.
+> The **status** of a task follows its column: the **first** one is *Open*, the **last** one *Done*, all in between are *In progress*. Whoever ticks off a task finds it in the last column afterwards. Only boards with a single column have a separate *Status* field in the task dialog.
+> If a column is deleted, its cards move to the first column. When the columns change, finished tasks stay finished and move to the new last column. Open cards that end up in the last column this way are not completed automatically.
 
 ## Capturing tasks
 
@@ -34,7 +35,8 @@ The task planner organises work packages in **boards** with columns – similar 
 | **Locations** | One or more from the location list in the administration (up to 20) |
 | **Start / Due** | Period; overdue tasks are marked red |
 | **Priority** | Low, Normal, High, Urgent |
-| **Status and progress** | Open, In progress, Done plus a progress bar in percent. Either by hand on the slider or, with the switch **Progress from the checklist**, automatically from the share of completed items (4 items, 1 done = 25 %) |
+| **Column** | Where the card sits on the board – the status follows from it (see above) |
+| **Progress** | A bar in percent. Either by hand on the slider or, with the switch **Progress from the checklist**, automatically from the share of completed items (4 items, 1 done = 25 %) |
 | **Description** | Goal and background of the task – the *what* |
 | **Chat** | Questions, status updates and agreements with @-mentions – the *who said what, when* (see below) |
 | **Checklist** | Sub-steps to tick off (progress visible on the card) |
@@ -151,7 +153,7 @@ In the tab **Roles**, project leads and space administrators give roles to peopl
 | --- | --- |
 | **Project lead** | everything in the board: tasks, project details, columns and roles |
 | **Team member** | create, change, move tasks and move them to the trash |
-| **Own tasks only** | on tasks where they are assignee or collaborator: status, column, progress and the checklist ticks; write in the chat |
+| **Own tasks only** | on tasks where they are assignee or collaborator: column, progress and the checklist ticks; write in the chat |
 
 **Who may make changes?** decides how the roles take effect:
 

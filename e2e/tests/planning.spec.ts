@@ -116,11 +116,13 @@ test.describe('Projektplanung', () => {
       await expect(dialog.getByPlaceholder('Titel der Aufgabe')).toBeDisabled();
       await expect(dialog.getByLabel('Aufwand (Stunden)')).toBeDisabled();
       await expect(dialog.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
-      await dialog.getByLabel('Status', { exact: true }).selectOption('doing');
+      // Den Status gibt die Spalte vor – ein eigenes Feld hat der Dialog nicht
+      await expect(dialog.getByLabel('Status', { exact: true })).toHaveCount(0);
+      await dialog.getByLabel('Spalte', { exact: true }).selectOption('doing');
       await dialog.getByRole('button', { name: 'Speichern' }).click();
       await expect(dialog).toHaveCount(0);
       await card.click();
-      await expect(page.getByRole('dialog', { name: 'Aufgabe' }).getByLabel('Status', { exact: true })).toHaveValue('doing');
+      await expect(page.getByRole('dialog', { name: 'Aufgabe' }).getByLabel('Spalte', { exact: true })).toHaveValue('doing');
     } finally {
       await context.close();
     }
@@ -163,5 +165,24 @@ test.describe('Projektplanung', () => {
     const task = page.locator('.workload-tasks li', { hasText: taskTitle });
     await expect(task).toContainText('Nur Stand');
     await expectAccessible(page, '.admin-layout');
+  });
+
+  test('Aus „Erledigt“ zurückgeholt: Der Status folgt der Spalte', async ({ page, seed }) => {
+    const task = await post(page, `/api/v1/boards/${boardId}/tasks`, { title: unique('Hin und zurück'), bucket: 'done' });
+    await page.goto(`/s/${seed.spaceKey}/tasks?board=${boardId}&task=${task.id}`);
+    await ready(page);
+    const dialog = page.getByRole('dialog', { name: 'Aufgabe' });
+    const column = dialog.getByLabel('Spalte', { exact: true });
+    await expect(column).toHaveValue('done');
+    await expect(dialog.getByText('Fortschritt: 100 %')).toBeVisible();
+    await column.selectOption('doing');
+    await expect(dialog.getByText('Fortschritt: 0 %')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Speichern' }).click();
+    // Per Verweis geöffnet: Nach dem Speichern bleibt der Dialog zu
+    await expect(page).not.toHaveURL(/task=/);
+    await expect(dialog).toHaveCount(0);
+    const board = await (await page.request.get(`/api/v1/boards/${boardId}`, { headers: HEADERS })).json();
+    const saved = board.tasks.find((x: { id: number }) => x.id === task.id);
+    expect([saved.bucket, saved.status, saved.progress]).toEqual(['doing', 'doing', 0]);
   });
 });

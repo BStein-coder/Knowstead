@@ -17,7 +17,8 @@ Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich w
 3. Die Spalten sind vorbelegt mit *Zu erledigen*, *In Arbeit*, *Prüfung* und *Erledigt* – über das Zahnrad lassen sie sich umbenennen, einfärben, ergänzen (bis 12) und sortieren.
 
 > [!NOTE]
-> Die **letzte Spalte gilt als „erledigt“**: Karten dort werden automatisch abgeschlossen, und wer eine Aufgabe abhakt, findet sie danach in dieser Spalte. Wird eine Spalte gelöscht, wandern ihre Karten in die erste Spalte.
+> Der **Status** einer Aufgabe ergibt sich aus ihrer Spalte: Die **erste** ist *Offen*, die **letzte** *Erledigt*, alle dazwischen sind *In Arbeit*. Wer eine Aufgabe abhakt, findet sie danach in der letzten Spalte. Nur Pläne mit einer einzigen Spalte haben im Aufgabendialog ein eigenes Feld *Status*.
+> Wird eine Spalte gelöscht, wandern ihre Karten in die erste Spalte. Ändern sich die Spalten, bleibt Erledigtes erledigt und rückt in die neue letzte Spalte. Offene Karten, die dadurch in der letzten Spalte liegen, werden nicht von selbst abgeschlossen.
 
 ## Aufgaben erfassen
 
@@ -34,7 +35,8 @@ Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich w
 | **Standorte** | Einer oder mehrere aus der Standortliste der Administration (bis zu 20) |
 | **Beginn / Fällig** | Zeitraum; überfällige Aufgaben werden rot markiert |
 | **Priorität** | Niedrig, Normal, Hoch, Dringend |
-| **Status und Fortschritt** | Offen, In Arbeit, Erledigt sowie ein Fortschrittsbalken in Prozent. Wahlweise von Hand am Regler oder mit dem Schalter **Fortschritt aus der Checkliste** automatisch aus dem Anteil erledigter Punkte (4 Punkte, 1 erledigt = 25 %) |
+| **Spalte** | Wo die Karte im Plan liegt – daraus ergibt sich der Status (siehe oben) |
+| **Fortschritt** | Balken in Prozent. Wahlweise von Hand am Regler oder mit dem Schalter **Fortschritt aus der Checkliste** automatisch aus dem Anteil erledigter Punkte (4 Punkte, 1 erledigt = 25 %) |
 | **Beschreibung** | Ziel und Hintergrund der Aufgabe – das *Was* |
 | **Chat** | Fragen, Zwischenstände und Absprachen mit @-Erwähnungen – das *Wer hat wann was gesagt* (siehe unten) |
 | **Checkliste** | Teilschritte zum Abhaken (Fortschritt auf der Karte sichtbar) |
@@ -162,7 +164,7 @@ Im Reiter **Rollen** vergeben Projektleitung und Bereichsverwaltung Rollen an Pe
 | --- | --- |
 | **Projektleitung** | alles im Plan: Aufgaben, Projektangaben, Spalten und Rollen |
 | **Mitarbeit** | Aufgaben anlegen, ändern, verschieben und in den Papierkorb legen |
-| **Nur eigene Aufgaben** | bei Aufgaben, für die man verantwortlich oder mitwirkend ist: Status, Spalte, Fortschritt und die Haken der Checkliste; im Chat schreiben |
+| **Nur eigene Aufgaben** | bei Aufgaben, für die man verantwortlich oder mitwirkend ist: Spalte, Fortschritt und die Haken der Checkliste; im Chat schreiben |
 
 **Wer darf ändern?** entscheidet, wie die Rollen wirken:
 

@@ -1498,7 +1498,7 @@ const en: Dictionary = {
     effort: 'Effort (hours)',
     effortHelp: 'Estimate for the whole task – the basis of the workload view.',
     effortInvalid: 'Please enter a number between 0 and 100000.',
-    ownOnlyHint: 'In this plan you may change status, column, progress and checklist ticks of your own tasks.',
+    ownOnlyHint: 'In this plan you may change column, progress and checklist ticks of your own tasks.',
     tabGeneral: 'General',
     tabProject: 'Project',
     tabRoles: 'Roles',
@@ -1523,7 +1523,7 @@ const en: Dictionary = {
     roleHelp: {
       lead: 'Everything in the plan: tasks, project details and roles.',
       member: 'Create, change, move and delete tasks.',
-      contributor: 'Change status, column, progress and checklist ticks of own tasks; write in the chat.',
+      contributor: 'Change column, progress and checklist ticks of own tasks; write in the chat.',
     },
     assignedRoles: 'Assigned roles',
     roleOf: 'Role of {name}',

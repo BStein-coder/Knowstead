@@ -604,7 +604,12 @@ bestätigen dürfen die verantwortliche Person und alle mit Schreibrecht. Benach
 ## Aufgabenplaner
 
 Pläne gehören zu einem Bereich. Lesen darf, wer den Bereich sehen darf; anlegen, ändern und
-verschieben darf, wer dort bearbeiten darf. Die **letzte Spalte** gilt als „erledigt“.
+verschieben darf, wer dort bearbeiten darf.
+
+Der **Status** einer Aufgabe folgt ihrer Spalte: erste Spalte `open`, **letzte** `done`, alle dazwischen `doing`. Wird nur
+`status` gesetzt, wandert die Karte mit (`done` in die letzte, `open` in die erste, `doing` in die zweite Spalte; ohne
+mittlere Spalte gibt es kein `doing`). Nennt eine Anfrage Spalte und Status, gilt die Spalte – nur ein neu gesetztes
+`done` geht vor. In Plänen mit einer einzigen Spalte ist der Status frei.
 
 ```bash
 # Plan anlegen (ohne "buckets" gibt es: todo, doing, review, done)
@@ -619,7 +624,7 @@ curl -H "Authorization: Bearer $KNOWSTEAD_TOKEN" https://knowstead.example.com/a
 # Plan mit allen Aufgaben: { "board": {…}, "tasks": [ … ] }
 curl -H "Authorization: Bearer $KNOWSTEAD_TOKEN" https://knowstead.example.com/api/v1/boards/3
 
-# Spalten ändern (Karten aus entfernten Spalten wandern in die erste Spalte)
+# Spalten ändern (Karten aus entfernten Spalten wandern in die erste Spalte, erledigte in die neue letzte)
 curl -X PATCH https://knowstead.example.com/api/v1/boards/3 \
   -H "Authorization: Bearer $KNOWSTEAD_TOKEN" -H "Content-Type: application/json" \
   -d '{"buckets":[{"id":"backlog","name":"Backlog","color":"#64748b"},{"id":"done","name":"Fertig","color":"#16a34a"}]}'

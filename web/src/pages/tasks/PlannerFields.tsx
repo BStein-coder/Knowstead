@@ -63,7 +63,7 @@ export function RiskFields({ risk, note, onRisk, onNote, disabled }: { risk: Ris
           ))}
         </Select>
       </Field>
-      <Field label={t('planning.riskNote')}>
+      <Field label={t('planning.riskNote')} className="risk-note">
         <Input value={note} maxLength={500} onChange={(e) => onNote(e.target.value)} placeholder={t('planning.riskNotePlaceholder')} disabled={disabled} />
       </Field>
     </>

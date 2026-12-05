@@ -35,6 +35,22 @@ export const DEFAULT_BUCKETS: Bucket[] = [
   { id: 'done', name: 'Erledigt', color: '#16a34a' },
 ];
 
+/**
+ * Der Status folgt der Spalte: Die erste ist „offen“, die letzte „erledigt“, alle dazwischen „in Arbeit“. Pläne mit nur
+ * einer Spalte haben keine Zuordnung (`null`) – dort wird der Status selbst gesetzt.
+ */
+function statusOfColumn(buckets: Bucket[], bucket: string): TaskRow['status'] | null {
+  if (buckets.length < 2) return null;
+  if (bucket === buckets[buckets.length - 1].id) return 'done';
+  return bucket === buckets[0].id ? 'open' : 'doing';
+}
+
+/** Spalte für eine Aufgabe, bei der nur der Status gesetzt wird; ohne mittlere Spalte gibt es kein „in Arbeit“. */
+function columnOfStatus(buckets: Bucket[], status: TaskRow['status']): string {
+  if (status === 'done') return buckets[buckets.length - 1].id;
+  return status === 'doing' && buckets.length > 2 ? buckets[1].id : buckets[0].id;
+}
+
 /** Spalten neuer Pläne in der Sprache der anlegenden Person */
 const DEFAULT_BUCKET_NAMES_EN: Record<string, string> = { todo: 'To do', doing: 'In progress', review: 'Review', done: 'Done' };
 
@@ -525,6 +541,7 @@ export class TaskService {
           id,
           ...buckets.map((b) => b.id),
         );
+        this.alignWithColumns(id, buckets);
       }
     });
     // Eingeschaltet: vorhandene Verletzungen sofort auflösen
@@ -532,6 +549,14 @@ export class TaskService {
       this.s.taskDependencies.reschedule(this.s.db.all<{ id: number }>('SELECT id FROM tasks WHERE board_id = ? AND deleted_at IS NULL', id).map((t) => t.id));
     }
     return this.boardDto(auth, this.boardRow(id));
+  }
+
+  /** Nach geänderten Spalten: Erledigtes bleibt erledigt und rückt in die letzte Spalte, Offenes bekommt den Status seiner Spalte. */
+  private alignWithColumns(boardId: number, buckets: Bucket[]): void {
+    if (buckets.length < 2) return;
+    const last = buckets[buckets.length - 1].id;
+    this.s.db.run("UPDATE tasks SET bucket = ?, updated_at = ? WHERE board_id = ? AND status = 'done' AND bucket != ?", last, nowIso(), boardId, last);
+    this.s.db.run("UPDATE tasks SET status = CASE WHEN bucket = ? THEN 'open' ELSE 'doing' END WHERE board_id = ? AND status != 'done'", buckets[0].id, boardId);
   }
 
   deleteBoard(auth: AuthContext, id: number): void {
@@ -934,12 +959,11 @@ export class TaskService {
     const title = (input.title ?? '').trim();
     if (!title) throw badRequest('Bitte einen Titel für die Aufgabe angeben');
     const buckets = parseJson<Bucket[]>(board.buckets, DEFAULT_BUCKETS);
-    const doneBucket = buckets.length > 1 ? buckets[buckets.length - 1].id : null;
     let bucket = buckets.some((b) => b.id === input.bucket) ? input.bucket! : buckets[0].id;
-    let status: TaskRow['status'] = STATUSES.includes(input.status as TaskRow['status']) ? (input.status as TaskRow['status']) : 'open';
-    // Die letzte Spalte gilt als „erledigt“ – Status und Spalte bleiben stimmig.
-    if (bucket === doneBucket) status = 'done';
-    else if (status === 'done' && doneBucket && input.bucket === undefined) bucket = doneBucket;
+    const wanted = STATUSES.includes(input.status as TaskRow['status']) ? (input.status as TaskRow['status']) : undefined;
+    // Ausdrücklich „erledigt“ oder nur der Status genannt: die passende Spalte. Sonst bestimmt die Spalte den Status
+    if (buckets.length > 1 && wanted && (wanted === 'done' || input.bucket === undefined)) bucket = columnOfStatus(buckets, wanted);
+    const status: TaskRow['status'] = statusOfColumn(buckets, bucket) ?? wanted ?? 'open';
     const now = nowIso();
     const checklist = cleanChecklist(input.checklist);
     const fromChecklist = input.progressFromChecklist === true;
@@ -1066,21 +1090,17 @@ export class TaskService {
     if (!access.edit) this.requireOwnChange(auth, row, board, access, input);
     const membersBefore = this.memberIds(id);
     const buckets = parseJson<Bucket[]>(board.buckets, DEFAULT_BUCKETS);
-    const doneBucket = buckets.length > 1 ? buckets[buckets.length - 1].id : null;
     const bucketGiven = input.bucket !== undefined && buckets.some((b) => b.id === input.bucket);
     let bucket = bucketGiven ? input.bucket! : row.bucket;
     const statusGiven = STATUSES.includes(input.status as TaskRow['status']);
     let status = statusGiven ? (input.status as TaskRow['status']) : row.status;
     const wasDone = row.status === 'done';
-    // Spalte „erledigt“ und Status gegenseitig nachführen (wie beim Verschieben per Drag & Drop)
-    if (doneBucket) {
-      if (bucketGiven && bucket !== row.bucket) {
-        if (bucket === doneBucket) status = 'done';
-        else if (row.bucket === doneBucket && !statusGiven && status === 'done') status = 'open';
-      } else if (statusGiven && status !== row.status) {
-        if (status === 'done') bucket = doneBucket;
-        else if (row.bucket === doneBucket) bucket = buckets[0].id;
-      }
+    // Der Status folgt der Spalte. Wird nur der Status gesetzt (Abhaken, Schnittstelle), wandert die Karte mit;
+    // ein gerade erst gesetztes „erledigt“ geht auch einer gleichzeitig genannten Spalte vor
+    if (buckets.length > 1) {
+      const ticked = statusGiven && status !== row.status;
+      if (ticked && (status === 'done' || bucket === row.bucket)) bucket = columnOfStatus(buckets, status);
+      status = ticked || bucket !== row.bucket ? statusOfColumn(buckets, bucket)! : row.status;
     }
     const now = nowIso();
     // Fortschritt: aus der Checkliste, sonst vom Regler. „Erledigt“ bleibt 100 %.
@@ -1190,13 +1210,13 @@ export class TaskService {
     others.splice(Math.max(0, Math.min(index, others.length)), 0, id);
     this.s.db.transaction(() => {
       others.forEach((taskId, i) => this.s.db.run('UPDATE tasks SET position = ?, bucket = ?, updated_at = ? WHERE id = ?', i + 1, target, nowIso(), taskId));
-      // Erledigt-Spalte setzt den Status mit (wie in gängigen Planern).
-      const lastBucket = buckets[buckets.length - 1];
-      if (target === lastBucket?.id) this.s.db.run("UPDATE tasks SET status = 'done', progress = 100, completed_at = COALESCE(completed_at, ?) WHERE id = ?", nowIso(), id);
-      else if (row.status === 'done') {
-        this.s.db.run("UPDATE tasks SET status = 'open', progress = CASE WHEN progress = 100 THEN 0 ELSE progress END, completed_at = NULL WHERE id = ?", id);
+      // Beim Wechsel der Spalte folgt der Status (Umsortieren innerhalb der Spalte ändert nichts)
+      const status = target !== row.bucket ? statusOfColumn(buckets, target) : null;
+      if (status === 'done') this.s.db.run("UPDATE tasks SET status = 'done', progress = 100, completed_at = COALESCE(completed_at, ?) WHERE id = ?", nowIso(), id);
+      else if (status) {
+        this.s.db.run("UPDATE tasks SET status = ?, progress = CASE WHEN status = 'done' AND progress = 100 THEN 0 ELSE progress END, completed_at = NULL WHERE id = ?", status, id);
         // Wieder offen: wie beim Bearbeiten hinter die Vorgängerinnen legen
-        if (board.auto_schedule) this.s.taskDependencies.rescheduleTask(this.taskRow(id));
+        if (row.status === 'done' && board.auto_schedule) this.s.taskDependencies.rescheduleTask(this.taskRow(id));
       }
     });
     const moved = this.taskRow(id);

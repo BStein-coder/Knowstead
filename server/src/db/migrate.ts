@@ -25,6 +25,7 @@ import { migration022 } from './migrations/022_profile_indexes.ts';
 import { migration023 } from './migrations/023_task_comments.ts';
 import { migration024 } from './migrations/024_task_chat_search.ts';
 import { migration025 } from './migrations/025_planner_resources.ts';
+import { migration026 } from './migrations/026_task_status_from_column.ts';
 
 export interface Migration {
   version: number;
@@ -37,7 +38,7 @@ export interface Migration {
  * eigene Datei unter `migrations/` angelegt und hier registriert – bestehende
  * Migrationen werden nie nachträglich verändert.
  */
-export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025];
+export const MIGRATIONS: Migration[] = [migration001, migration002, migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026];
 
 export interface MigrationStatus {
   /** bereits angewendete Versionen */

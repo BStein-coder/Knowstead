@@ -159,6 +159,22 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
     if (focusTaskId && data) setOpenTask(data.tasks.find((x) => x.id === focusTaskId) ?? null);
   }, [focusTaskId, data]);
 
+  const [, setParams] = useSearchParams();
+  const closeTask = () => {
+    setOpenTask(null);
+    if (!focusTaskId) return;
+    // Per Verweis geöffnet (?task=…): Die Angabe verschwindet, sonst springt der Dialog beim nächsten Laden wieder auf
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('task');
+        next.delete('comment');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   // Vorschau, bevor der Server antwortet: Die Karte gleitet sofort an den neuen Platz (useFlip); bei einem Fehler kehrt sie zurück
   const preview = async (change: (board: Board, all: Task[]) => Task[]) => {
     await qc.cancelQueries({ queryKey: ['board', boardId] });
@@ -488,7 +504,7 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
         )}
       </div>
 
-      {openTask && <TaskDialog board={board} task={openTask} onClose={() => setOpenTask(null)} />}
+      {openTask && <TaskDialog board={board} task={openTask} onClose={closeTask} />}
       {calendarOpen && <CalendarDialog boardId={board.id} boardName={board.name} onClose={() => setCalendarOpen(false)} />}
       {editBoard && (
         <BoardDialog
@@ -555,17 +571,18 @@ function ProjectFacts({ board, tasks }: { board: Board; tasks: Task[] }) {
 /* ------------------------------ Vorschau beim Verschieben und Erledigen ------------------------------ */
 
 /**
- * Zeigt ein Verschieben schon, bevor der Server geantwortet hat. Die letzte Spalte gilt als „erledigt“ – wie auf dem
- * Server: Wer dorthin zieht, schließt die Aufgabe ab, wer sie von dort wegzieht, öffnet sie wieder.
+ * Zeigt ein Verschieben schon, bevor der Server geantwortet hat. Beim Spaltenwechsel folgt der Status wie auf dem
+ * Server: erste Spalte offen, letzte erledigt, dazwischen in Arbeit.
  * `index` zählt unter den übrigen Karten der Zielspalte; ein zu großer Wert hängt die Karte hinten an.
  */
 export function moveTask(board: Board, tasks: Task[], id: number, bucket: string, index: number): Task[] {
   const moving = tasks.find((x) => x.id === id);
   if (!moving) return tasks;
-  const lastBucket = board.buckets.length > 1 ? board.buckets[board.buckets.length - 1].id : null;
-  const done = lastBucket !== null && bucket === lastBucket;
+  const follows = board.buckets.length > 1 && bucket !== moving.bucket;
+  const status = !follows ? moving.status : bucket === board.buckets[board.buckets.length - 1].id ? 'done' : bucket === board.buckets[0].id ? 'open' : 'doing';
+  const done = status === 'done';
   const reopened = !done && moving.status === 'done';
-  const moved: Task = { ...moving, bucket, status: done ? 'done' : reopened ? 'open' : moving.status, progress: done ? 100 : moving.progress, overdue: done ? false : moving.overdue };
+  const moved: Task = { ...moving, bucket, status, progress: done ? 100 : reopened && moving.progress === 100 ? 0 : moving.progress, overdue: done ? false : moving.overdue };
   const rest = tasks.filter((x) => x.id !== id);
   const target = rest.filter((x) => x.bucket === bucket);
   const before = target[index];

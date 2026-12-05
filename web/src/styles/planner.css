@@ -1091,19 +1091,25 @@
   flex: none;
 }
 
+/* „Planung“ ist ein Abschnitt des Formulars: Trennlinien statt Kasten, damit alle Felder an derselben Kante stehen */
 .task-planning {
-  margin: 0.9rem 0;
-  padding: 0.7rem 0.85rem 0.1rem;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
+  margin: 0.9rem 0 1rem;
+  padding: 0.8rem 0 1rem;
+  border: 0;
+  border-block: 1px solid var(--border);
   min-width: 0;
 }
 
 .task-planning legend {
-  padding: 0 0.4rem;
-  font-size: 12px;
+  padding: 0 0.6rem 0 0;
+  font-size: 13px;
   font-weight: 650;
   color: var(--text-muted);
+}
+
+/* Sonst rutscht die Beschreibung allein und schmal in eine zweite Zeile */
+.task-planning .risk-note {
+  grid-column: 1 / -1;
 }
 
 .task-people {
