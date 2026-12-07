@@ -130,7 +130,8 @@ test.describe('Projektplanung', () => {
 
   test('Auslastung zeigt Personen und Teams je Woche', async ({ page, seed }) => {
     // Ohne Aufwandsschätzung: Die Wochen zeigen die Aufgabe trotzdem
-    await post(page, `/api/v1/boards/${boardId}/tasks`, { title: unique('Ohne Aufwand'), assigneeId: seed.editorId, dueDate: offsetDay(30) });
+    const loose = unique('Ohne Aufwand');
+    await post(page, `/api/v1/boards/${boardId}/tasks`, { title: loose, assigneeId: seed.editorId, dueDate: offsetDay(30) });
     await page.goto('/workload');
     await ready(page);
     await expect(page.getByRole('heading', { name: 'Auslastung', level: 1 })).toBeVisible();
@@ -138,6 +139,23 @@ test.describe('Projektplanung', () => {
     await expect(row.locator('.load-percent').first()).toContainText('%');
     await expect(row.locator('.workload-facts')).toContainText('ohne Schätzung');
     await expect(row.locator('.load-due').first()).toContainText('fällig');
+
+    // Überfahren einer Woche zeigt die Aufgaben dahinter; mit der Tastatur geht es per Enter
+    const cell = row.locator('.load-trigger').first();
+    await cell.hover();
+    const peek = page.getByRole('dialog', { name: `${EDITOR.displayName} · KW` });
+    await expect(peek.getByRole('link', { name: loose })).toBeVisible();
+    await expect(peek.locator('li', { hasText: loose })).toContainText('ohne Schätzung');
+    await expectAccessible(page, '.load-peek');
+    await page.mouse.move(0, 0);
+    await expect(peek).toHaveCount(0);
+    await cell.focus();
+    await page.keyboard.press('Enter');
+    await expect(peek.getByRole('link').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(peek).toHaveCount(0);
+    await expect(cell).toBeFocused();
+
     await row.locator('.workload-name').click();
     await expect(page.locator('.workload-detail')).toContainText(taskTitle);
     await expectAccessible(page, '.workload-page');

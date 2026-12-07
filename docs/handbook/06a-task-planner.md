@@ -172,9 +172,10 @@ In the tab **Roles**, project leads and space administrators give roles to peopl
 - Tasks **without an effort estimate** appear in their weeks as a number (dashed frame) but count as 0 hours. Percentages only appear once the task has an **Effort (hours)**.
 - **“1 due”** below a figure names the tasks whose due date falls into that week.
 - Tasks **without a date** are listed separately – they are missing from the weeks.
-- A click on a row shows the tasks behind it. The tab **Teams** sums up the members, including team tasks nobody is assigned to yet.
+- **Hovering over a week** shows the tasks of that week: title, plan, due date and how many hours of it fall into this week – the ones due first at the top. A click on the week keeps the list open (also by keyboard with *Enter*, *Esc* closes it), a click on a task opens it.
+- A click on the name of a row shows all open tasks behind it. The tab **Teams** sums up the members, including team tasks nobody is assigned to yet.
 
-Without the permission **View workload**, everyone only sees themselves. With it, all people and teams appear; the **totals** also contain tasks from spaces you may not read (otherwise someone would look free who is not) – their titles appear nowhere. Personal spaces only count if you may read them.
+Without the permission **View workload**, everyone only sees themselves. With it, all people and teams appear; the **totals** also contain tasks from spaces you may not read (otherwise someone would look free who is not) – their titles appear nowhere, not even when hovering over a week; there they only show up as a number. Personal spaces only count if you may read them.
 
 > [!NOTE]
 > Knowstead does not know about public holidays, vacation or sick leave. Whoever works less for a longer period gets correspondingly fewer weekly hours.

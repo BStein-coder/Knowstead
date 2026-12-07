@@ -9,6 +9,14 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [2.5.0] – 2026-12-07
+
+### Neu
+
+- **Auslastung: Aufgaben hinter einer Woche**: Fährt man über eine Woche einer Person oder eines Teams, erscheinen die
+  Aufgaben dahinter – mit Plan, Fälligkeit und den Stunden, die auf diese Woche fallen; ein Klick hält die Liste fest
+  und geht auch mit der Tastatur. Aufgaben aus Bereichen, die man nicht lesen darf, stehen dort nur als Anzahl.
+
 ## [2.4.0] – 2026-12-05
 
 ### Geändert

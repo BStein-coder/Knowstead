@@ -11,8 +11,8 @@
  * „Abgeschlossen“ und archivierte Bereiche zählen nicht.
  *
  * Wer die Auslastung anderer sehen darf („Auslastung einsehen“), bekommt die **Summen** auch aus Bereichen ohne
- * Leserecht – sonst wirkte jemand frei, der es nicht ist. Titel liefert diese Auswertung nirgends; Persönliche
- * Bereiche zählen nur, wenn die abfragende Person sie lesen darf. Alle anderen sehen nur die eigene Zeile.
+ * Leserecht – sonst wirkte jemand frei, der es nicht ist. Titel (`weekTasks`, `taskRefs`) gibt es nur aus Bereichen,
+ * die die abfragende Person lesen darf; Persönliche Bereiche zählen nur dann. Alle anderen sehen nur die eigene Zeile.
  */
 import type { Services } from '../../services.ts';
 import type { AuthContext } from '../../core/permissions.ts';
@@ -38,6 +38,23 @@ export interface WorkloadEntry {
   unscheduled: { tasks: number; hours: number };
   /** offene Aufgaben ohne Aufwandsschätzung */
   unestimated: number;
+  /**
+   * je Woche die Aufgaben dahinter, soweit die abfragende Person sie lesen darf (nach Fälligkeit sortiert): Restaufwand
+   * in dieser Woche, `null` = nicht geschätzt. Die übrigen zählen nur in `tasks`.
+   */
+  weekTasks: { id: number; hours: number | null }[][];
+}
+
+/** Titel und Ort einer Aufgabe aus `weekTasks` */
+export interface WorkloadTaskRef {
+  id: number;
+  title: string;
+  spaceKey: string;
+  spaceName: string;
+  boardId: number;
+  boardName: string;
+  dueDate: string | null;
+  priority: string;
 }
 
 export interface WorkloadPerson extends WorkloadEntry {
@@ -67,10 +84,16 @@ export interface Workload {
   teams: WorkloadTeam[];
   /** offene Aufgaben ohne Person und ohne Team */
   unassigned: { tasks: number; hours: number };
+  /** Titel und Ort aller Aufgaben, die in `weekTasks` vorkommen */
+  taskRefs: Record<number, WorkloadTaskRef>;
 }
 
 interface Row {
   id: number;
+  title: string;
+  priority: string;
+  board_id: number;
+  board_name: string;
   assignee_id: number | null;
   team_id: number | null;
   start_date: string | null;
@@ -157,9 +180,13 @@ export function spreadTask(row: { start_date: string | null; due_date: string | 
   return { hours, weeks, dueWeek: dueIndex < 0 ? null : dueIndex, scheduled: true, overdue };
 }
 
-function summarize(items: { spread: Spread; share: number }[], weekCount: number): WorkloadEntry {
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/** `visible`: Darf die abfragende Person die Aufgabe lesen? Nur dann steht sie in `weekTasks`. */
+function summarize(items: { spread: Spread; share: number }[], weekCount: number, visible: (row: Row) => boolean): WorkloadEntry {
   const zeros = (): number[] => Array(weekCount).fill(0);
-  const entry: WorkloadEntry = { hours: zeros(), tasks: zeros(), tasksDue: zeros(), tasksUnestimated: zeros(), open: 0, overdue: 0, unscheduled: { tasks: 0, hours: 0 }, unestimated: 0 };
+  const entry: WorkloadEntry = { hours: zeros(), tasks: zeros(), tasksDue: zeros(), tasksUnestimated: zeros(), open: 0, overdue: 0, unscheduled: { tasks: 0, hours: 0 }, unestimated: 0, weekTasks: [] };
+  const listed = Array.from({ length: weekCount }, () => new Map<number, { row: Row; hours: number | null }>());
   // Eine Aufgabe kann mehrfach vorkommen (zwei Teammitglieder) – gezählt wird sie einmal, ihre Stunden je Anteil
   const seen = new Set<number>();
   const seenWeek = new Set<string>();
@@ -176,6 +203,10 @@ function summarize(items: { spread: Spread; share: number }[], weekCount: number
     if (!spread.scheduled) entry.unscheduled.hours += (spread.hours ?? 0) * share;
     for (const [index, hours] of spread.weeks) {
       entry.hours[index] += hours * share;
+      if (visible(spread.row)) {
+        const known = listed[index].get(id);
+        listed[index].set(id, { row: spread.row, hours: spread.hours === null ? null : (known?.hours ?? 0) + hours * share });
+      }
       if (!seenWeek.has(`${index}:${id}`)) {
         seenWeek.add(`${index}:${id}`);
         entry.tasks[index]++;
@@ -184,9 +215,13 @@ function summarize(items: { spread: Spread; share: number }[], weekCount: number
       }
     }
   }
-  const round = (n: number) => Math.round(n * 100) / 100;
   entry.hours = entry.hours.map(round);
   entry.unscheduled.hours = round(entry.unscheduled.hours);
+  // Was zuerst fällig ist, steht oben; ohne Fälligkeit (nur Beginn) zuletzt
+  const order = (a: Row, b: Row) => (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') || a.id - b.id;
+  entry.weekTasks = listed.map((week) =>
+    [...week.values()].sort((a, b) => order(a.row, b.row)).map(({ row, hours }) => ({ id: row.id, hours: hours === null ? null : round(hours) })),
+  );
   return entry;
 }
 
@@ -222,7 +257,8 @@ export class WorkloadService {
 
     const rows = counted.length
       ? this.s.db.all<Row>(
-          `SELECT t.id, t.assignee_id, t.team_id, t.start_date, t.due_date, t.progress, t.effort_hours, b.space_id
+          `SELECT t.id, t.title, t.priority, t.board_id, b.name AS board_name, t.assignee_id, t.team_id, t.start_date, t.due_date,
+                  t.progress, t.effort_hours, b.space_id
              FROM tasks t JOIN task_boards b ON b.id = t.board_id
             WHERE t.deleted_at IS NULL AND t.status != 'done' AND b.status NOT IN ('paused', 'done') AND b.space_id IN ${Db.placeholders(counted.length)}`,
           ...counted,
@@ -236,6 +272,7 @@ export class WorkloadService {
     }
     const active = new Set(this.s.db.all<{ id: number }>("SELECT id FROM users WHERE status = 'active'").map((u) => u.id));
 
+    const visible = (row: Row) => readable.has(row.space_id);
     const byPerson = new Map<number, { spread: Spread; share: number }[]>();
     /** Aufgaben eines Teams, bei denen niemand eingetragen ist */
     const teamOpen = new Map<number, { spread: Spread; share: number }[]>();
@@ -271,8 +308,8 @@ export class WorkloadService {
         user: this.s.users.ref(u),
         capacity: u.weekly_hours ?? defaultHours,
         teamIds: memberships.filter((m) => m.user_id === u.id).map((m) => m.group_id),
-        hidden: items.filter((i) => !readable.has(i.spread.row.space_id)).length,
-        ...summarize(items, weekCount),
+        hidden: items.filter((i) => !visible(i.spread.row)).length,
+        ...summarize(items, weekCount, visible),
       };
     });
 
@@ -286,17 +323,33 @@ export class WorkloadService {
             memberIds,
             capacity: memberIds.reduce((sum, id) => sum + (capacityOf.get(id) ?? 0), 0),
             unassigned: own.length,
-            ...summarize([...memberIds.flatMap((id) => byPerson.get(id) ?? []), ...own], weekCount),
+            ...summarize([...memberIds.flatMap((id) => byPerson.get(id) ?? []), ...own], weekCount, visible),
           };
         })
       : [];
+
+    // Titel und Ort einmal je Aufgabe statt in jeder Woche jeder Zeile
+    const rowById = new Map(rows.map((r) => [r.id, r] as const));
+    const spaceById = new Map(spaces.map((sp) => [sp.id, sp] as const));
+    const taskRefs: Record<number, WorkloadTaskRef> = {};
+    for (const entry of [...people, ...teamRows]) {
+      for (const week of entry.weekTasks) {
+        for (const { id } of week) {
+          const row = rowById.get(id);
+          const space = row && spaceById.get(row.space_id);
+          if (taskRefs[id] || !row || !space) continue;
+          taskRefs[id] = { id, title: row.title, spaceKey: space.key, spaceName: space.name, boardId: row.board_id, boardName: row.board_name, dueDate: row.due_date, priority: row.priority };
+        }
+      }
+    }
 
     return {
       weeks: weekStarts.map((start) => ({ start, end: shiftDay(start, 6), workdays: workdaysLeft(start, today) })),
       all,
       people,
       teams: teamRows,
-      unassigned: all ? { tasks: nobody.tasks, hours: Math.round(nobody.hours * 100) / 100 } : { tasks: 0, hours: 0 },
+      unassigned: all ? { tasks: nobody.tasks, hours: round(nobody.hours) } : { tasks: 0, hours: 0 },
+      taskRefs,
     };
   }
 }

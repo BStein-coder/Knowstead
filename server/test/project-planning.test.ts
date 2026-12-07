@@ -320,6 +320,7 @@ test('Auslastung und „Anwender prüfen“', async (t) => {
       assert.deepEqual(mine.people.map((p: any) => p.user.displayName), ['Lea']);
       assert.deepEqual(mine.teams, []);
       assert.equal(total(mine.people[0]), 10);
+      assert.ok(Object.values(mine.taskRefs).some((r: any) => r.title === 'Gemeinsam'), 'die eigenen Aufgaben mit Titel');
     });
 
     await t.test('Mit Recht alle – Summen auch aus Bereichen ohne Leserecht, ohne Titel', async () => {
@@ -341,6 +342,17 @@ test('Auslastung und „Anwender prüfen“', async (t) => {
       assert.equal(row.unassigned, 1);
       assert.equal(row.open, 4, 'jede Aufgabe einmal, auch wenn zwei Teammitglieder beteiligt sind');
       assert.equal(total(row), 36);
+
+      // Die Aufgaben hinter den Wochen: nur lesbare, Titel und Ort einmal in taskRefs
+      const listed = (entry: any) => entry.weekTasks.flat().map((x: any) => ({ title: data.taskRefs[x.id].title, hours: x.hours }));
+      const hoursOf = (entry: any, title: string) => Math.round(listed(entry).filter((x: any) => x.title === title).reduce((a: number, x: any) => a + x.hours, 0));
+      assert.equal(hoursOf(person('Lea'), 'Gemeinsam'), 10);
+      assert.equal(hoursOf(person('Max'), 'Gemeinsam'), 10);
+      assert.equal(hoursOf(row, 'Gemeinsam'), 20, 'im Team beide Anteile');
+      const count = (list: number[]) => list.reduce((a, b) => a + b, 0);
+      assert.ok(count(person('Max').tasks) > listed(person('Max')).length, 'Vertrauliches zählt mit, steht aber nicht in der Liste');
+      const ref = Object.values(data.taskRefs).find((r: any) => r.title === 'Gemeinsam') as any;
+      assert.deepEqual([ref.spaceKey, ref.boardName, ref.dueDate], ['PROJ', 'Sichtbar', due]);
     });
 
     await t.test('Wochenstunden und pausierte Pläne', async () => {
@@ -363,6 +375,7 @@ test('Auslastung und „Anwender prüfen“', async (t) => {
       assert.ok(data.weeks[0].workdays > 0, 'die erste Woche hat noch Arbeitstage – auch am Wochenende');
       const row = data.people.find((p: any) => p.user.displayName === 'Vic');
       assert.deepEqual([row.tasks[week], row.tasksDue[week], row.tasksUnestimated[week], row.hours[week]], [1, 1, 1, 0]);
+      assert.deepEqual(row.weekTasks[week], [{ id: task.id, hours: null }], 'ohne Schätzung: ohne Stunden');
       ok(await admin.del(`/api/v1/tasks/${task.id}`));
     });
 

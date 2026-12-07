@@ -56,7 +56,7 @@ git status --short
 ```
 
 ```bash
-git commit -m "Knowstead 2.4.0"
+git commit -m "Knowstead 2.5.0"
 ```
 
 ```bash
@@ -116,10 +116,10 @@ ansehen, welche Pakete sich in der Lock-Datei geändert haben, und die Tests lau
 
 1. Die Änderungen unter *Unveröffentlicht* in `CHANGELOG.md` eintragen. Dann die Version überall setzen –
    das erledigt ein Skript (`package.json` ×3, eigene Einträge der Lock-Datei, Beispiele in Dokumentation und
-   Vorlagen) und macht aus *Unveröffentlicht* den Abschnitt `## [2.4.0] – JJJJ-MM-TT`:
+   Vorlagen) und macht aus *Unveröffentlicht* den Abschnitt `## [2.5.0] – JJJJ-MM-TT`:
 
 ```bash
-node scripts/release.mjs bump 2.4.0
+node scripts/release.mjs bump 2.5.0
 ```
 
    Das Protokoll erscheint so, wie es ist, unter *Administration → Über*. Danach committen und pushen.
@@ -133,7 +133,7 @@ node scripts/release.mjs check --git
    Dann den Tag anlegen und hochladen:
 
 ```bash
-git tag -a v2.4.0 -m "Knowstead 2.4.0"
+git tag -a v2.5.0 -m "Knowstead 2.5.0"
 ```
 
 ```bash
@@ -147,8 +147,8 @@ git push origin main --tags
 
 | Datei | Inhalt |
 | --- | --- |
-| `knowstead-2.4.0-windows-x64.zip` | Programm mit vorgebauter Oberfläche und installierten Laufzeitabhängigkeiten, `Knowstead-Installation.cmd` |
-| `knowstead-2.4.0-linux-x64.tar.gz` | dasselbe für Linux mit `install.sh` und `update.sh` |
+| `knowstead-2.5.0-windows-x64.zip` | Programm mit vorgebauter Oberfläche und installierten Laufzeitabhängigkeiten, `Knowstead-Installation.cmd` |
+| `knowstead-2.5.0-linux-x64.tar.gz` | dasselbe für Linux mit `install.sh` und `update.sh` |
 | `*.sha256` | Prüfsummen zum Abgleich nach dem Herunterladen |
 
 Die Pakete sind betriebssystemabhängig, weil eine Abhängigkeit (PDF-Vorschaubilder) native Programmteile

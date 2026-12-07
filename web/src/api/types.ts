@@ -929,6 +929,20 @@ export interface WorkloadEntry {
   unscheduled: { tasks: number; hours: number };
   /** offene Aufgaben ohne Aufwandsschätzung */
   unestimated: number;
+  /** je Woche die Aufgaben dahinter, die ich lesen darf: Restaufwand in dieser Woche (null = nicht geschätzt) */
+  weekTasks: { id: number; hours: number | null }[][];
+}
+
+/** Titel und Ort einer Aufgabe aus `weekTasks` */
+export interface WorkloadTaskRef {
+  id: number;
+  title: string;
+  spaceKey: string;
+  spaceName: string;
+  boardId: number;
+  boardName: string;
+  dueDate: string | null;
+  priority: TaskPriority;
 }
 
 export interface WorkloadPerson extends WorkloadEntry {
@@ -956,6 +970,7 @@ export interface Workload {
   people: WorkloadPerson[];
   teams: WorkloadTeam[];
   unassigned: { tasks: number; hours: number };
+  taskRefs: Record<number, WorkloadTaskRef>;
 }
 
 export interface RoleSource {

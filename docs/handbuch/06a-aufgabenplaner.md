@@ -183,9 +183,10 @@ Unter **Auslastung** (linke Navigation) steht je Person und Kalenderwoche, wie v
 - Aufgaben **ohne Aufwandsschätzung** erscheinen in ihren Wochen als Anzahl (gestrichelter Rahmen), zählen aber mit 0 Stunden. Prozentwerte gibt es erst mit dem **Aufwand (Stunden)** in der Aufgabe.
 - **„1 fällig“** unter einer Zahl nennt die Aufgaben, deren Fälligkeit in dieser Woche liegt.
 - Aufgaben **ohne Termin** stehen gesondert – sie fehlen in den Wochen.
-- Ein Klick auf eine Zeile zeigt die Aufgaben dahinter. Der Reiter **Teams** fasst die Mitglieder zusammen, samt Team-Aufgaben, bei denen noch niemand eingetragen ist.
+- **Über eine Woche fahren** zeigt die Aufgaben dieser Woche: Titel, Plan, Fälligkeit und wie viele Stunden davon auf diese Woche fallen – die zuerst fälligen oben. Ein Klick auf die Woche hält die Liste fest (auch per Tastatur mit *Enter*, *Esc* schließt sie), ein Klick auf eine Aufgabe öffnet sie.
+- Ein Klick auf den Namen einer Zeile zeigt alle offenen Aufgaben dahinter. Der Reiter **Teams** fasst die Mitglieder zusammen, samt Team-Aufgaben, bei denen noch niemand eingetragen ist.
 
-Ohne das Recht **Auslastung einsehen** sieht jede Person nur sich selbst. Mit dem Recht erscheinen alle Personen und Teams; die **Summen** enthalten auch Aufgaben aus Bereichen, die man nicht lesen darf (sonst wirkte jemand frei, der es nicht ist) – deren Titel erscheinen nirgends. Persönliche Bereiche zählen nur, wenn man sie lesen darf.
+Ohne das Recht **Auslastung einsehen** sieht jede Person nur sich selbst. Mit dem Recht erscheinen alle Personen und Teams; die **Summen** enthalten auch Aufgaben aus Bereichen, die man nicht lesen darf (sonst wirkte jemand frei, der es nicht ist) – deren Titel erscheinen nirgends, auch nicht beim Überfahren einer Woche; dort stehen sie nur als Anzahl. Persönliche Bereiche zählen nur, wenn man sie lesen darf.
 
 > [!NOTE]
 > Feiertage, Urlaub und Krankheit kennt Knowstead nicht. Wer längere Zeit weniger arbeitet, bekommt entsprechend weniger Wochenstunden.

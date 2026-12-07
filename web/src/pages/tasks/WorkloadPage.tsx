@@ -1,13 +1,13 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Gauge, ShieldCheck, Users } from 'lucide-react';
 import { api } from '../../api/client';
-import type { Task, Workload, WorkloadEntry, WorkloadPerson, WorkloadTeam } from '../../api/types';
+import type { Task, Workload, WorkloadEntry, WorkloadPerson, WorkloadTaskRef, WorkloadTeam } from '../../api/types';
 import { useAuth } from '../../lib/auth';
 import { localeTag, useI18n } from '../../i18n';
 import { isoWeek, localDay } from '../../lib/utils';
-import { Alert, Avatar, Button, EmptyState, ErrorView, IconButton, Loading, PageHeader, Select, Tabs, cx } from '../../components/ui';
+import { Alert, Avatar, Button, EmptyState, ErrorView, IconButton, Loading, PageHeader, Popover, Select, Tabs, cx } from '../../components/ui';
 import { DueBadge, PriorityBadge } from './TaskBasics';
 import { RiskBadge } from './PlannerFields';
 
@@ -38,6 +38,79 @@ function ratioOf(entry: WorkloadEntry, weekly: number, weeks: Week[]): number {
 
 const isOverloaded = (entry: WorkloadEntry, weekly: number, weeks: Week[]) => weeks.some((w, i) => loadLevel(entry.hours[i], weekCapacity(weekly, w)) === 'over');
 
+/** Die Wochenzelle, deren Aufgaben gerade zu sehen sind */
+interface Peek {
+  key: string;
+  anchor: HTMLElement;
+  name: string;
+  week: Week;
+  summary: string;
+  items: WorkloadEntry['weekTasks'][number];
+  /** Aufgaben der Woche aus Bereichen, die ich nicht lesen darf */
+  hidden: number;
+  /** angeklickt: bleibt stehen, bis man es schließt */
+  pinned: boolean;
+  /** per Tastatur geöffnet: Der Fokus wandert zur ersten Aufgabe */
+  focus: boolean;
+}
+
+type PeekTarget = Omit<Peek, 'pinned' | 'focus'>;
+
+interface PeekControl {
+  openKey: string | null;
+  hover: (target: PeekTarget) => void;
+  leave: () => void;
+  stay: () => void;
+  toggle: (target: PeekTarget, keyboard: boolean) => void;
+  close: () => void;
+}
+
+const PeekContext = createContext<PeekControl | null>(null);
+
+/**
+ * Überfahren zeigt die Aufgaben einer Woche nach kurzem Zögern (sonst klappte beim Durchqueren der Tabelle alles
+ * auf); ist schon eins offen, wechselt es sofort. Ein Klick hält es fest – so geht es auch mit Tastatur und Finger.
+ */
+function usePeek() {
+  const [peek, setPeek] = useState<Peek | null>(null);
+  const latest = useRef<Peek | null>(null);
+  const timer = useRef(0);
+  useEffect(() => {
+    latest.current = peek;
+  }, [peek]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const control = useMemo(() => {
+    const later = (ms: number, run: () => void) => {
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(run, ms);
+    };
+    return {
+      hover(target: PeekTarget) {
+        const open = latest.current;
+        if (open?.pinned) return;
+        if (open?.key === target.key) return window.clearTimeout(timer.current);
+        later(open ? 0 : 250, () => setPeek({ ...target, pinned: false, focus: false }));
+      },
+      leave() {
+        if (latest.current?.pinned) return;
+        later(200, () => setPeek((current) => (current?.pinned ? current : null)));
+      },
+      stay() {
+        window.clearTimeout(timer.current);
+      },
+      toggle(target: PeekTarget, keyboard: boolean) {
+        window.clearTimeout(timer.current);
+        setPeek((current) => (current?.key === target.key && current.pinned ? null : { ...target, pinned: true, focus: keyboard }));
+      },
+      close() {
+        window.clearTimeout(timer.current);
+        setPeek(null);
+      },
+    };
+  }, []);
+  return { peek, control };
+}
+
 function useHours() {
   const { locale } = useI18n();
   return useMemo(() => {
@@ -56,6 +129,10 @@ export default function WorkloadPage() {
   const [teamFilter, setTeamFilter] = useState(0);
   const [sort, setSort] = useState<Sort>('load');
   const [expanded, setExpanded] = useState<string[]>([]);
+  const { peek, control } = usePeek();
+  const peekContext = useMemo<PeekControl>(() => ({ ...control, openKey: peek?.key ?? null }), [control, peek]);
+  // Andere Ansicht, anderer Zeitraum: Die Zelle unter dem Fenster gibt es so nicht mehr
+  useEffect(() => control.close(), [control, view, shift, weekCount, teamFilter, sort]);
 
   const from = localDay(shift * 7);
   const { data, isLoading, error, refetch } = useQuery({
@@ -168,62 +245,66 @@ export default function WorkloadPage() {
         <EmptyState icon={Users} title={showTeams ? t('planning.workload.noTeams') : t('planning.workload.noPeople')} text={showTeams ? t('planning.workload.noTeamsHint') : undefined} />
       ) : (
         <div className="table-wrap workload-wrap">
-          <table className="table workload-table">
-            <caption className="sr-only">{t('planning.workload.caption')}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{showTeams ? t('planning.team') : t('planning.workload.person')}</th>
-                {weeks.map((week) => (
-                  <th scope="col" key={week.start} className="workload-week">
-                    <span>{t('tasks.weekShort', { n: isoWeek(week.start) })}</span>
-                    <span className="workload-week-days">{weekRange(week, localeTag(locale))}</span>
-                    {week.workdays > 0 && week.workdays < 5 && <span className="workload-week-days">{week.workdays === 1 ? t('planning.workload.oneDayLeft') : t('planning.workload.daysLeft', { n: week.workdays })}</span>}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {showTeams
-                ? teams.map((team) => {
-                    const key = `team-${team.id}`;
-                    const open = expanded.includes(key);
-                    const members = data.people.filter((p) => team.memberIds.includes(p.user.id));
-                    return (
-                      <Fragment key={key}>
-                        <LoadRow
-                          entry={team}
-                          weekly={team.capacity}
-                          weeks={weeks}
-                          open={open}
-                          onToggle={() => toggle(key)}
-                          name={team.name}
-                          icon={
-                            <span className="group-icon" style={{ width: 28, height: 28 }}>
-                              <Users size={15} aria-hidden="true" />
-                            </span>
-                          }
-                          facts={[
-                            team.memberIds.length === 1 ? t('planning.workload.oneMember') : t('planning.workload.members', { n: team.memberIds.length }),
-                            team.unassigned > 0 ? t('planning.workload.teamUnassigned', { n: team.unassigned }) : '',
-                          ]}
-                        />
-                        {open && members.map((p) => <PersonRow key={`${key}-${p.user.id}`} person={p} weeks={weeks} nested expanded={expanded} onToggle={toggle} prefix={`${key}-`} />)}
-                        {open && team.unassigned > 0 && (
-                          <tr className="workload-detail">
-                            <td colSpan={weeks.length + 1}>
-                              <div className="workload-detail-body">
-                                <h4>{t('planning.workload.teamUnassignedTitle')}</h4>
-                                <TaskList query={{ team: team.id }} filter={(task) => !task.assignee && !task.members.length} />
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })
-                : people.map((p) => <PersonRow key={p.user.id} person={p} weeks={weeks} expanded={expanded} onToggle={toggle} />)}
-            </tbody>
-          </table>
+          <PeekContext.Provider value={peekContext}>
+            <table className="table workload-table">
+              <caption className="sr-only">{t('planning.workload.caption')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{showTeams ? t('planning.team') : t('planning.workload.person')}</th>
+                  {weeks.map((week) => (
+                    <th scope="col" key={week.start} className="workload-week">
+                      <span>{t('tasks.weekShort', { n: isoWeek(week.start) })}</span>
+                      <span className="workload-week-days">{weekRange(week, localeTag(locale))}</span>
+                      {week.workdays > 0 && week.workdays < 5 && <span className="workload-week-days">{week.workdays === 1 ? t('planning.workload.oneDayLeft') : t('planning.workload.daysLeft', { n: week.workdays })}</span>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {showTeams
+                  ? teams.map((team) => {
+                      const key = `team-${team.id}`;
+                      const open = expanded.includes(key);
+                      const members = data.people.filter((p) => team.memberIds.includes(p.user.id));
+                      return (
+                        <Fragment key={key}>
+                          <LoadRow
+                            rowKey={key}
+                            entry={team}
+                            weekly={team.capacity}
+                            weeks={weeks}
+                            open={open}
+                            onToggle={() => toggle(key)}
+                            name={team.name}
+                            icon={
+                              <span className="group-icon" style={{ width: 28, height: 28 }}>
+                                <Users size={15} aria-hidden="true" />
+                              </span>
+                            }
+                            facts={[
+                              team.memberIds.length === 1 ? t('planning.workload.oneMember') : t('planning.workload.members', { n: team.memberIds.length }),
+                              team.unassigned > 0 ? t('planning.workload.teamUnassigned', { n: team.unassigned }) : '',
+                            ]}
+                          />
+                          {open && members.map((p) => <PersonRow key={`${key}-${p.user.id}`} person={p} weeks={weeks} nested expanded={expanded} onToggle={toggle} prefix={`${key}-`} />)}
+                          {open && team.unassigned > 0 && (
+                            <tr className="workload-detail">
+                              <td colSpan={weeks.length + 1}>
+                                <div className="workload-detail-body">
+                                  <h4>{t('planning.workload.teamUnassignedTitle')}</h4>
+                                  <TaskList query={{ team: team.id }} filter={(task) => !task.assignee && !task.members.length} />
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })
+                  : people.map((p) => <PersonRow key={p.user.id} person={p} weeks={weeks} expanded={expanded} onToggle={toggle} />)}
+              </tbody>
+            </table>
+          </PeekContext.Provider>
+          {peek && <WeekPeek peek={peek} refs={data.taskRefs} control={control} />}
         </div>
       )}
 
@@ -241,8 +322,96 @@ export default function WorkloadPage() {
           {t('planning.workload.legendOpen')}
         </li>
       </ul>
-      <p className="small muted">{t('planning.workload.method')}</p>
+      <p className="small muted">
+        {t('planning.workload.peekHint')} {t('planning.workload.method')}
+      </p>
     </div>
+  );
+}
+
+/** Die Aufgaben hinter einer Wochenzelle – nur, was ich lesen darf; der Rest als Anzahl. */
+function WeekPeek({ peek, refs, control }: { peek: Peek; refs: Record<number, WorkloadTaskRef>; control: Omit<PeekControl, 'openKey'> }) {
+  const { t, locale } = useI18n();
+  const hoursText = useHours();
+  const body = useRef<HTMLDivElement>(null);
+  const tag = localeTag(locale);
+  const today = localDay();
+  useEffect(() => {
+    if (!peek.focus) return;
+    const frame = requestAnimationFrame(() => body.current?.querySelector<HTMLElement>('a')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [peek]);
+  const date = (day: string, weekday: boolean) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(tag, { ...(weekday ? { weekday: 'short' as const } : {}), day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+  const close = () => {
+    const inside = !!body.current?.contains(document.activeElement);
+    control.close();
+    if (inside) peek.anchor.focus();
+  };
+  const week = t('tasks.weekShort', { n: isoWeek(peek.week.start) });
+  return (
+    <Popover anchor={peek.anchor} open onClose={close} placement="bottom-start">
+      <div
+        ref={body}
+        className="load-peek"
+        role="dialog"
+        aria-label={`${peek.name} · ${week}`}
+        onPointerEnter={control.stay}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && control.leave()}
+        onBlur={(e) => {
+          // Mit der Tastatur hinausgewandert: schließen; landet der Fokus nirgends, zurück zur Woche
+          const next = e.relatedTarget as Node | null;
+          if (!peek.pinned || (next && (e.currentTarget.contains(next) || peek.anchor.contains(next)))) return;
+          control.close();
+          if (!next) peek.anchor.focus();
+        }}
+      >
+        <div className="load-peek-head">
+          <strong>{peek.name}</strong>
+          <span className="muted small">
+            {week} · {weekRange(peek.week, tag)}
+          </span>
+        </div>
+        <p className="load-peek-summary">{peek.summary}</p>
+        {peek.items.length > 0 && (
+          <>
+            <div className="load-peek-cols" aria-hidden="true">
+              <span>{t('planning.workload.peekTask')}</span>
+              <span>{t('planning.workload.peekWeekHours')}</span>
+            </div>
+            <ul className="load-peek-list">
+              {peek.items.map(({ id, hours }) => {
+                const ref = refs[id];
+                if (!ref) return null;
+                const overdue = !!ref.dueDate && ref.dueDate < today;
+                const thisWeek = !!ref.dueDate && ref.dueDate >= peek.week.start && ref.dueDate <= peek.week.end;
+                return (
+                  <li key={id}>
+                    <Link to={`/s/${encodeURIComponent(ref.spaceKey)}/tasks?board=${ref.boardId}&task=${id}`}>{ref.title}</Link>
+                    <span className="load-peek-hours">
+                      {hours === null ? <span className="faint">{t('planning.workload.noEffort')}</span> : t('planning.workload.hoursShort', { n: hoursText(hours) })}
+                    </span>
+                    <span className="load-peek-meta">
+                      {(ref.priority === 'high' || ref.priority === 'urgent') && <PriorityBadge priority={ref.priority} />}
+                      <span>
+                        {ref.spaceName} · {ref.boardName}
+                        {ref.dueDate && (
+                          <span className={cx(overdue ? 'workload-overdue' : thisWeek && 'load-peek-due')}>
+                            {' · '}
+                            {overdue ? t('planning.workload.peekOverdue', { date: date(ref.dueDate, false) }) : t('planning.workload.peekDue', { date: date(ref.dueDate, thisWeek) })}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {peek.hidden > 0 && <p className="load-peek-hidden">{peek.hidden === 1 ? t('planning.workload.peekHiddenOne') : t('planning.workload.peekHidden', { n: peek.hidden })}</p>}
+      </div>
+    </Popover>
   );
 }
 
@@ -262,6 +431,7 @@ function PersonRow({ person, weeks, expanded, onToggle, nested, prefix = '' }: {
   return (
     <>
       <LoadRow
+        rowKey={key}
         entry={person}
         weekly={person.capacity}
         weeks={weeks}
@@ -292,6 +462,7 @@ function PersonRow({ person, weeks, expanded, onToggle, nested, prefix = '' }: {
 }
 
 function LoadRow({
+  rowKey,
   entry,
   weekly,
   weeks,
@@ -302,6 +473,7 @@ function LoadRow({
   facts,
   nested,
 }: {
+  rowKey: string;
   entry: WorkloadEntry;
   weekly: number;
   weeks: Week[];
@@ -314,6 +486,7 @@ function LoadRow({
 }) {
   const { t } = useI18n();
   const hoursText = useHours();
+  const peek = useContext(PeekContext);
   const line = [
     ...facts,
     entry.open === 1 ? t('planning.workload.openOne') : t('planning.workload.open', { n: entry.open }),
@@ -345,18 +518,14 @@ function LoadRow({
         const missing = entry.tasksUnestimated[i] ?? 0;
         const countText = count === 1 ? t('planning.workload.taskOne') : t('planning.workload.tasks', { n: count });
         const dueText = due > 0 ? t('planning.workload.dueInWeek', { n: due }) : '';
-        const detail = [
-          `${t('tasks.weekShort', { n: isoWeek(week.start) })}: ${t('planning.workload.cell', { h: hoursText(hours), c: hoursText(capacity) })}`,
-          countText,
-          dueText,
-          missing > 0 ? t('planning.workload.withoutEstimate', { n: missing }) : '',
-        ]
+        const summary = [t('planning.workload.cell', { h: hoursText(hours), c: hoursText(capacity) }), countText, dueText, missing > 0 ? t('planning.workload.withoutEstimate', { n: missing }) : '']
           .filter(Boolean)
           .join(' · ');
+        const detail = `${t('tasks.weekShort', { n: isoWeek(week.start) })}: ${summary}`;
         // Aufgaben ohne Schätzung ergeben keine Stunden – die Woche soll trotzdem nicht leer wirken
         const uncounted = level === 'none' && missing > 0;
-        return (
-          <td key={week.start} className={cx('load-cell', `load-${level}`, uncounted && 'load-open')} title={detail}>
+        const content = (
+          <>
             {uncounted ? (
               <span className="load-percent">{countText}</span>
             ) : level === 'none' ? (
@@ -373,6 +542,29 @@ function LoadRow({
               </>
             )}
             {dueText && <span className="load-due">{dueText}</span>}
+          </>
+        );
+        const key = `${rowKey}:${week.start}`;
+        const items = entry.weekTasks?.[i] ?? [];
+        const target = (anchor: HTMLElement): PeekTarget => ({ key, anchor, name, week, summary, items, hidden: Math.max(0, count - items.length) });
+        return (
+          <td key={week.start} className={cx('load-cell', `load-${level}`, uncounted && 'load-open')} title={count > 0 && peek ? undefined : detail}>
+            {count > 0 && peek ? (
+              <button
+                type="button"
+                className="load-trigger"
+                aria-label={level === 'none' || percent === null ? detail : `${detail} (${percent} %)`}
+                aria-haspopup="dialog"
+                aria-expanded={peek.openKey === key}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && peek.hover(target(e.currentTarget))}
+                onPointerLeave={(e) => e.pointerType === 'mouse' && peek.leave()}
+                onClick={(e) => peek.toggle(target(e.currentTarget), e.detail === 0)}
+              >
+                {content}
+              </button>
+            ) : (
+              content
+            )}
           </td>
         );
       })}
