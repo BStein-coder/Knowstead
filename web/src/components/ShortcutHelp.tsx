@@ -13,6 +13,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
         [[mod, 'K'], t('shortcutHelp.commandPalette')],
         [['/'], t('shortcutHelp.openSearch')],
         [['['], t('shortcutHelp.toggleSidebar')],
+        [['T'], t('shortcutHelp.newTask')],
         [['G', 'H'], t('shortcutHelp.goHome')],
         [['G', 'S'], t('shortcutHelp.goSpaces')],
         [['G', 'A'], t('shortcutHelp.goActivity')],

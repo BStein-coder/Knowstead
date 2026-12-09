@@ -20,6 +20,7 @@ const ts = createRequire(import.meta.url)('typescript');
 const ALLOWED_FILES = {
   'api/client.ts': 'zweisprachige Netzwerkmeldungen, die vor dem Laden der Wörterbücher gebraucht werden',
   'editor/suggestions.tsx': 'Suchbegriffe des Befehlsmenüs sind absichtlich deutsch und englisch',
+  'lib/quickCapture.ts': 'Schlüsselwörter der Kurzschreibweise (heute, morgen, Wochentage, !hoch) gelten absichtlich deutsch und englisch',
 };
 const GERMAN =
   /[äöüÄÖÜß]|\b(und|oder|nicht|Bitte|Seite|Seiten|Bereich|Speichern|Abbrechen|Löschen|Einstellungen|Benutzer|Gruppe|Vorlage|Aufgabe|Neue|Keine|Kein|Zurück|Schließen|Hinzufügen|Bearbeiten|Erstellen|Datei|Anhang|Kommentar|Fehler|Wird|wird|werden|kann|Zur|Zum|Diese|dieser|Hilfe|anzeigen|einfügen|umschalten|Fett|Kursiv|Zitat|Aufzählung|Überschrift)\b/;

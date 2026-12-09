@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, CheckCircle2, ListChecks } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, ListChecks, ListPlus } from 'lucide-react';
 import { api } from '../../api/client';
 import type { Board, Task } from '../../api/types';
 import { useI18n } from '../../i18n';
@@ -12,6 +12,7 @@ import { Badge, Button, EmptyState, ErrorView, Loading, PageHeader, Tabs, cx } f
 import { ChatBadge, DueBadge, PriorityBadge, TaskDialog } from './TaskComponents';
 import { RiskBadge, TeamBadge } from './PlannerFields';
 import { useAuth } from '../../lib/auth';
+import { useQuickTask } from '../../lib/quicktask';
 import { CalendarDialog } from './CalendarDialog';
 import { TaskCheck } from './TaskCheck';
 
@@ -33,6 +34,7 @@ export default function MyTasksPage() {
   const toast = useToast();
   const qc = useQueryClient();
   const { user } = useAuth();
+  const quickTask = useQuickTask();
   const [scope, setScope] = useState<'open' | 'team' | 'done'>('open');
   const [open, setOpen] = useState<{ task: Task; board: Board } | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -120,9 +122,16 @@ export default function MyTasksPage() {
         title={t('tasks.myTitle')}
         subtitle={t('tasks.mySubtitle')}
         actions={
-          <Button icon={CalendarPlus} onClick={() => setCalendarOpen(true)}>
-            {t('tasks.calendarTitle')}
-          </Button>
+          <>
+            {quickTask && (
+              <Button variant="primary" icon={ListPlus} onClick={() => quickTask.open({ assignToMe: true })}>
+                {t('app.newTask')}
+              </Button>
+            )}
+            <Button icon={CalendarPlus} onClick={() => setCalendarOpen(true)}>
+              {t('tasks.calendarTitle')}
+            </Button>
+          </>
         }
       />
       {calendarOpen && <CalendarDialog onClose={() => setCalendarOpen(false)} />}

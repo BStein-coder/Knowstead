@@ -22,7 +22,7 @@ The task planner organises work packages in **boards** with columns – similar 
 
 ## Capturing tasks
 
-- **Quickly**: click **+** in the column, type a title, `Enter`.
+- **Quickly**: **Create → New task** or <kbd>T</kbd>, or click **+** in the column – type a title, `Enter` (see *Capturing quickly*).
 - **In detail**: click the card and fill in the dialog:
 
 | Field | Purpose |
@@ -44,6 +44,46 @@ The task planner organises work packages in **boards** with columns – similar 
 | **Page** | Links the task with a page, such as the project profile |
 | **Dependencies** | Tasks this task waits for (see below) |
 | **Repeat** | Daily, weekly, every 2 weeks, monthly, quarterly or yearly (see below) |
+
+## Capturing quickly
+
+A task should take seconds. That is what **quick capture** is for – available from anywhere:
+
+- **Create → New task** at the top right, the <kbd>T</kbd> key, the command palette (<kbd>Ctrl</kbd> + <kbd>K</kbd>) or
+  **New task** in *My tasks* (there the task is assigned to you automatically).
+- **From a page**: select text and choose **As task** – in the selection bar when reading, as the last button of the bar
+  in the editor. The title comes from the selection (its first line; the whole text becomes the description), and the
+  page is linked if you wish. Assignee and due date are also available as fields there.
+- **In a column** of a board (**+**): the same input line.
+
+The first time, the board is the first one where you may add tasks; afterwards Knowstead remembers the one you used last
+(from a page, it prefers a board in the page's space). `Enter` creates the task; a notice leads straight to it with
+**Open**.
+
+### Shorthand
+
+Details can be typed along with the title. Knowstead shows below what it understood:
+
+| Shorthand | Meaning |
+| --- | --- |
+| `@anna`, `@anna.schmidt`, `@me` | Assignee: the person whose username or name begins like this; `@me` is you |
+| `today`, `tomorrow`, `friday` | Due; a weekday means the next one (on a Friday, the coming Friday) |
+| `12.12.`, `12.12.2026`, `2026-12-12` | Due on this day; without a year the next such day |
+| `!low`, `!high`, `!urgent` | Priority (`!normal` sets the default) |
+| `4h`, `1,5h`, `30min` | Effort in hours |
+
+Example: `Replace switch in the warehouse @tom tomorrow !high 4h` creates the task "Replace switch in the warehouse" for
+Tom, due tomorrow, with high priority and four hours of effort. German words (`morgen`, `Freitag`, `!hoch`) work as well.
+
+The recognition is deliberately careful:
+
+- Every detail it recognises appears as a **chip** below the field; the **×** on it turns the word back into part of the
+  title. So a "Monday" stays in the title if it was never meant as a date.
+- "by", "on" and "until" in front of a date disappear with it ("Report by Friday" becomes "Report"); with "from
+  Monday" everything stays text. Numbers such as `2.5` (a version number) or past dates are not dates.
+- If the person is **unclear** – nobody found, or several fit ("Anna Becker", "Anna Schmidt") – **Create** stays disabled
+  until you pick a person or undo the recognition. A task is never created for the wrong person.
+- If the input consisted only of details ("tomorrow"), it counts as the title.
 
 ## Chat per task
 

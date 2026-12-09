@@ -1672,3 +1672,92 @@
   margin: 0;
   padding-left: 1.1rem;
 }
+
+/* ------------------------------ Schnellerfassung („Neue Aufgabe“) ------------------------------ */
+
+.quick-task {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* Erkannte Angaben: leise Marken unter dem Eingabefeld; leer nimmt die Zeile keinen Platz */
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0.35rem;
+}
+
+.quick-chips:empty {
+  display: none;
+}
+
+.quick-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 0.1rem 0.25rem 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-fg);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.quick-chip.is-warn {
+  background: var(--warning-soft, var(--bg-muted));
+  color: var(--warning-fg, var(--text));
+}
+
+.quick-undo,
+.quick-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.quick-undo {
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  opacity: 0.65;
+}
+
+.quick-undo:hover,
+.quick-undo:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.quick-choice {
+  padding: 0.1rem 0.5rem 0.1rem 0.2rem;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.quick-choice:hover,
+.quick-choice:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.quick-title-is {
+  margin: 0 0 0.6rem;
+}
+
+.quick-link {
+  align-items: center;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.92rem;
+}

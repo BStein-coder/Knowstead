@@ -14,6 +14,7 @@ Die Übersicht öffnest du jederzeit mit <kbd>?</kbd>.
 | <kbd>Strg</kbd> + <kbd>K</kbd> | Befehlspalette (Seiten, Bereiche, Befehle) |
 | <kbd>/</kbd> | Suche öffnen |
 | <kbd>[</kbd> | Seitenleiste ein-/ausblenden |
+| <kbd>T</kbd> | Neue Aufgabe erfassen |
 | <kbd>G</kbd> dann <kbd>H</kbd> | Startseite |
 | <kbd>G</kbd> dann <kbd>S</kbd> | Bereiche |
 | <kbd>G</kbd> dann <kbd>A</kbd> | Aktivität |

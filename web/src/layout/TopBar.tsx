@@ -7,6 +7,7 @@ import {
   FileText,
   FolderPlus,
   HelpCircle,
+  ListPlus,
   Keyboard,
   Languages,
   LayoutDashboard,
@@ -27,6 +28,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { useQuickTask } from '../lib/quicktask';
 import { useI18n } from '../i18n';
 import { useOnboarding } from '../lib/onboarding';
 import { ClipboardButton } from '../components/Clipboard';
@@ -55,6 +57,7 @@ export function TopBar({ onToggleSidebar, onOpenPalette, onOpenHelp }: Props) {
   const toast = useToast();
   const spaceMatch = useMatch('/s/:spaceKey/*');
   const pageMatch = useMatch('/s/:spaceKey/p/:pageId/*');
+  const quickTask = useQuickTask();
   const [createSpace, setCreateSpace] = useState(false);
   const [chooseSpace, setChooseSpace] = useState(false);
 
@@ -125,6 +128,7 @@ export function TopBar({ onToggleSidebar, onOpenPalette, onOpenHelp }: Props) {
             )}
             items={[
               { label: t('app.newPage'), icon: FilePlus2, onClick: newPage, shortcut: 'C' },
+              { label: t('app.newTask'), icon: ListPlus, onClick: () => quickTask?.open(), shortcut: 'T', hidden: !quickTask },
               { label: t('app.newSpace'), icon: FolderPlus, onClick: () => setCreateSpace(true), hidden: !can('spaces.create') },
               { separator: true, hidden: !settings.personalSpaces },
               { label: t('app.today'), icon: CalendarDays, onClick: openJournal, hidden: !settings.personalSpaces },

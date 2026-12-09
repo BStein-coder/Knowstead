@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { NodeSelection } from '@tiptap/pm/state';
-import { Baseline, Bold, Code, Italic, Link as LinkIcon, Strikethrough, Underline } from 'lucide-react';
+import { Baseline, Bold, Code, Italic, Link as LinkIcon, ListPlus, Strikethrough, Underline } from 'lucide-react';
 import { uploadWithProgress } from '../api/client';
 import type { Attachment } from '../api/types';
 import { useI18n } from '../i18n';
 import { useToast } from '../lib/toast';
 import { useDialogs } from '../lib/dialogs';
+import { useQuickTask } from '../lib/quicktask';
 import { usePluginRegistry } from '../lib/plugins';
 import { IconButton, Popover, cx } from '../components/ui';
 import { DocContext } from './context';
@@ -35,7 +36,7 @@ interface Props {
   onSuggestionsChange?: (suggestions: SuggestionInfo[]) => void;
 }
 
-function BubbleButtons({ editor, onColor, onLink }: { editor: Editor; onColor: () => void; onLink: () => void }) {
+function BubbleButtons({ editor, onColor, onLink, onTask }: { editor: Editor; onColor: () => void; onLink: () => void; onTask?: () => void }) {
   const { t } = useI18n();
   const s = useEditorState({
     editor,
@@ -58,6 +59,12 @@ function BubbleButtons({ editor, onColor, onLink }: { editor: Editor; onColor: (
       <span className="toolbar-sep" />
       <IconButton icon={Baseline} label={t('editor.color')} onClick={onColor} />
       <IconButton icon={LinkIcon} label={t('editor.link')} active={s.link} onClick={onLink} />
+      {onTask && (
+        <>
+          <span className="toolbar-sep" />
+          <IconButton icon={ListPlus} label={t('quickTask.fromSelectionHint')} onClick={onTask} />
+        </>
+      )}
     </>
   );
 }
@@ -68,6 +75,7 @@ export function RichEditor({ initialContent, pageId, spaceKey, onChange, onReady
   const toast = useToast();
   const dialogs = useDialogs();
   const registry = usePluginRegistry();
+  const quickTask = useQuickTask();
   const editorRef = useRef<Editor | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -211,7 +219,19 @@ export function RichEditor({ initialContent, pageId, spaceKey, onChange, onReady
         }}
       >
         <div className="bubble-menu" ref={setBubbleEl}>
-          <BubbleButtons editor={editor} onColor={() => setBubbleColorOpen(true)} onLink={() => setLinkOpen(true)} />
+          <BubbleButtons
+            editor={editor}
+            onColor={() => setBubbleColorOpen(true)}
+            onLink={() => setLinkOpen(true)}
+            onTask={
+              quickTask && pageId && spaceKey
+                ? () => {
+                    const { from, to } = editor.state.selection;
+                    quickTask.open({ text: editor.state.doc.textBetween(from, to, '\n').slice(0, 5000), page: { id: pageId, spaceKey } });
+                  }
+                : undefined
+            }
+          />
         </div>
       </BubbleMenu>
       <Popover anchor={bubbleEl} open={bubbleColorOpen} onClose={() => setBubbleColorOpen(false)} placement="bottom-start">

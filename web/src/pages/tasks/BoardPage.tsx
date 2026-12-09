@@ -13,6 +13,7 @@ import { useCountUp } from '../../lib/motion';
 import { Avatar, AvatarStack, Badge, Button, EmptyState, ErrorView, IconButton, Input, Loading, PageHeader, Select, Tabs, cx } from '../../components/ui';
 import { BulkBar, DueBadge, PriorityBadge, TaskCard, TaskDialog, TaskPeople, formatDue } from './TaskComponents';
 import { BoardDialog } from './BoardDialog';
+import { QuickChips, useQuickDraft, type QuickDraft } from './QuickTask';
 import { LocationBadge, RiskBadge, TeamBadge } from './PlannerFields';
 import { TaskTimeline } from './TaskTimeline';
 import { TaskCalendar, ymd } from './TaskCalendar';
@@ -127,6 +128,8 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
   const [openTask, setOpenTask] = useState<Task | null>(null);
   const [newIn, setNewIn] = useState<string | null>(null);
   const [quickTitle, setQuickTitle] = useState('');
+  // Auch die Schnellerfassung in der Spalte versteht @Person, Termin, !Priorität und Aufwand
+  const quickDraft = useQuickDraft(quickTitle);
   // Welche Karte gezogen wird, steht in einer Referenz: Die Ereignisse beim Ziehen kommen schneller, als React neu zeichnet –
   // mit einem Zustand sähen die ersten das alte „nichts wird gezogen“ (auf langsamen Rechnern fehlte dann die Einfügemarke)
   const dragId = useRef<number | null>(null);
@@ -206,9 +209,10 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
   });
 
   const quickAdd = useMutation({
-    mutationFn: ({ bucket, title }: { bucket: string; title: string }) => api.post<Task>(`/api/v1/boards/${boardId}/tasks`, { bucket, title }),
+    mutationFn: ({ bucket, fields }: { bucket: string; fields: QuickDraft['fields'] }) => api.post<Task>(`/api/v1/boards/${boardId}/tasks`, { bucket, ...fields }),
     onSuccess: () => {
       setQuickTitle('');
+      quickDraft.reset();
       void qc.invalidateQueries({ queryKey: ['board', boardId] });
     },
     onError: (err) => toast.error(err),
@@ -388,12 +392,13 @@ function BoardView({ boardId, currentUserId, focusTaskId }: { boardId: number; c
                       className="board-quick-add"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        if (quickTitle.trim()) quickAdd.mutate({ bucket: bucket.id, title: quickTitle.trim() });
+                        if (quickDraft.parsed.title.trim() && !quickDraft.pending && !quickAdd.isPending) quickAdd.mutate({ bucket: bucket.id, fields: quickDraft.fields });
                       }}
                     >
                       <Input value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} placeholder={t('tasks.quickPlaceholder')} autoFocus />
+                      <QuickChips draft={quickDraft} />
                       <div className="row gap-xs">
-                        <Button type="submit" size="sm" variant="primary" loading={quickAdd.isPending} disabled={!quickTitle.trim()}>
+                        <Button type="submit" size="sm" variant="primary" loading={quickAdd.isPending} disabled={!quickDraft.parsed.title.trim() || quickDraft.pending}>
                           {t('tasks.create')}
                         </Button>
                         <IconButton icon={X} label={t('common.cancel')} onClick={() => setNewIn(null)} />

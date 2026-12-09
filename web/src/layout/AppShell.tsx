@@ -13,12 +13,22 @@ import { SidebarResizer, clampSidebarWidth } from './SidebarResizer';
 import { CommandPalette } from '../components/CommandPalette';
 import { OnboardingTour, useOnboarding } from '../lib/onboarding';
 import { ShortcutHelp } from '../components/ShortcutHelp';
+import { QuickTaskProvider, useQuickTask } from '../lib/quicktask';
 
 const SIDEBAR_KEY = 'knowstead.sidebar';
 const SIDEBAR_WIDTH_KEY = 'knowstead.sidebarWidth';
 
 export function AppShell() {
+  return (
+    <QuickTaskProvider>
+      <Shell />
+    </QuickTaskProvider>
+  );
+}
+
+function Shell() {
   const { user } = useAuth();
+  const quickTask = useQuickTask();
   const { t } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
@@ -145,6 +155,10 @@ export function AppShell() {
         setHelpOpen(true);
       } else if (e.key === '[') {
         toggleSidebar();
+      } else if (e.key.toLowerCase() === 't' && quickTask && !document.body.classList.contains('modal-open')) {
+        // Neue Aufgabe von überall – wie „C“ für eine neue Seite, nur ohne Seite als Voraussetzung
+        e.preventDefault();
+        quickTask.open();
       } else if (e.key.toLowerCase() === 'g') {
         const next = (ev: KeyboardEvent) => {
           window.removeEventListener('keydown', next, true);
@@ -161,7 +175,7 @@ export function AppShell() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, toggleSidebar]);
+  }, [navigate, toggleSidebar, quickTask]);
 
   // Kopfleiste hebt sich ab, sobald Inhalt darunter liegt. Als Attribut direkt am Element: Scrollen soll
   // die Anwendung nicht neu rendern.

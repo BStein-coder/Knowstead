@@ -10,6 +10,7 @@ import {
   FolderKanban,
   FolderOpen,
   Home,
+  ListPlus,
   type LucideIcon,
   Moon,
   Search,
@@ -21,6 +22,7 @@ import {
 import { api } from '../api/client';
 import type { PageSummary, Space } from '../api/types';
 import { useAuth } from '../lib/auth';
+import { useQuickTask } from '../lib/quicktask';
 import { useI18n } from '../i18n';
 import { applyTheme, currentTheme } from '../lib/theme';
 import { cx } from './ui';
@@ -39,6 +41,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const { t } = useI18n();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const quickTask = useQuickTask();
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [index, setIndex] = useState(0);
@@ -81,6 +84,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'c-activity', group: 'commands', label: t('nav.activity'), icon: Activity, run: () => go('/activity') },
       ...(user
         ? [
+            ...(quickTask
+              ? [{ id: 'c-newtask', group: 'commands' as const, label: t('app.newTask'), icon: ListPlus, run: () => { onClose(); quickTask.open(); } }]
+              : []),
             { id: 'c-drafts', group: 'commands' as const, label: t('nav.drafts'), icon: FileText, run: () => go('/drafts') },
             { id: 'c-journal', group: 'commands' as const, label: t('app.today'), icon: CalendarDays, run: () => go('/journal') },
             { id: 'c-projects', group: 'commands' as const, label: t('nav.projects'), icon: FolderKanban, run: () => go('/projects') },
@@ -130,7 +136,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced, results.data, recent.data, user, isAdmin, t]);
+  }, [debounced, results.data, recent.data, user, isAdmin, t, quickTask]);
 
   useEffect(() => setIndex(0), [debounced]);
 

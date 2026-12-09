@@ -22,7 +22,7 @@ Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich w
 
 ## Aufgaben erfassen
 
-- **Schnell**: In der Spalte auf **+** klicken, Titel tippen, `Enter`.
+- **Schnell**: **Erstellen → Neue Aufgabe** oder <kbd>T</kbd>, oder in der Spalte auf **+** klicken – Titel tippen, `Enter` (siehe *Schnell erfassen*).
 - **Ausführlich**: Karte anklicken und im Dialog ausfüllen:
 
 | Feld | Wofür |
@@ -44,6 +44,46 @@ Der Aufgabenplaner ordnet Arbeitspakete in **Pläne** mit Spalten – ähnlich w
 | **Seite** | Verknüpft die Aufgabe mit einer Seite, etwa dem Projektsteckbrief |
 | **Abhängigkeiten** | Aufgaben, auf die diese Aufgabe wartet (siehe unten) |
 | **Wiederholen** | Täglich, wöchentlich, alle 2 Wochen, monatlich, vierteljährlich oder jährlich (siehe unten) |
+
+## Schnell erfassen
+
+Eine Aufgabe soll in Sekunden stehen. Dafür gibt es die **Schnellerfassung** – von überall:
+
+- **Erstellen → Neue Aufgabe** oben rechts, die Taste <kbd>T</kbd>, die Befehlspalette (<kbd>Strg</kbd> + <kbd>K</kbd>) oder
+  **Neue Aufgabe** in *Meine Aufgaben* (dort ist die Aufgabe automatisch für dich).
+- **Aus einer Seite**: Text markieren und **Als Aufgabe** wählen – in der Leseansicht in der Auswahlleiste, im Editor als
+  letzter Knopf der Leiste. Der Titel kommt aus der Markierung (die erste Zeile; der ganze Text wird zur Beschreibung),
+  die Seite wird auf Wunsch verknüpft. Verantwortliche und Fälligkeit gibt es dabei auch als Felder.
+- **In der Spalte** eines Plans (**+**): dieselbe Eingabezeile.
+
+Der Plan ist beim ersten Mal der erste, in dem du Aufgaben anlegen darfst; danach merkt sich Knowstead den zuletzt
+benutzten (aus einer Seite heraus bevorzugt einen Plan im Bereich der Seite). Mit `Enter` ist die Aufgabe angelegt; ein
+Hinweis führt mit **Öffnen** direkt zu ihr.
+
+### Kurzschreibweise
+
+Im Titel lassen sich Angaben gleich mittippen. Knowstead zeigt darunter, was es verstanden hat:
+
+| Schreibweise | Bedeutung |
+| --- | --- |
+| `@anna`, `@anna.schmidt`, `@ich` | Verantwortlich: die Person, deren Benutzername oder Namen so beginnt; `@ich` bist du |
+| `heute`, `morgen`, `übermorgen`, `Freitag` | Fällig; ein Wochentag meint den nächsten (am Freitag also den kommenden) |
+| `12.12.`, `12.12.2026`, `2026-12-12` | Fällig an diesem Tag; ohne Jahr der nächste solche Tag |
+| `!niedrig`, `!hoch`, `!dringend` | Priorität (`!normal` setzt die Vorgabe) |
+| `4h`, `1,5h`, `30min` | Aufwand in Stunden |
+
+Beispiel: `Switch im Lager tauschen @tom morgen !hoch 4h` legt die Aufgabe „Switch im Lager tauschen“ für Tom an, fällig
+morgen, mit hoher Priorität und vier Stunden Aufwand. Englische Wörter (`tomorrow`, `friday`, `!high`) gehen ebenso.
+
+Die Erkennung ist bewusst vorsichtig:
+
+- Jede erkannte Angabe erscheint als **Marke** unter dem Feld; mit dem **×** daran zählt das Wort wieder zum Titel.
+  So bleibt ein „Montag“ im Titel, wenn es gar kein Termin sein sollte.
+- „bis“, „am“, „zum“ und „spätestens“ vor einem Termin verschwinden mit ihm („Bericht bis Freitag“ wird „Bericht“);
+  bei „ab Montag“ bleibt alles Text. Zahlen wie `2.5` (eine Versionsnummer) oder vergangene Daten sind keine Termine.
+- Ist die Person **unklar** – niemand gefunden oder mehrere passen („Anna Becker“, „Anna Schmidt“) –, ist **Anlegen**
+  gesperrt, bis du eine Person wählst oder die Erkennung aufhebst. Es entsteht nie eine Aufgabe für die falsche Person.
+- Bestünde die Eingabe nur aus Angaben („morgen“), gilt sie als Titel.
 
 ## Chat je Aufgabe
 

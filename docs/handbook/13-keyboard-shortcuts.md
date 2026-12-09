@@ -14,6 +14,7 @@ Open the overview at any time with <kbd>?</kbd>.
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Command palette (pages, spaces, commands) |
 | <kbd>/</kbd> | Open search |
 | <kbd>[</kbd> | Show/hide sidebar |
+| <kbd>T</kbd> | Capture a new task |
 | <kbd>G</kbd> then <kbd>H</kbd> | Home |
 | <kbd>G</kbd> then <kbd>S</kbd> | Spaces |
 | <kbd>G</kbd> then <kbd>A</kbd> | Activity |

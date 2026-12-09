@@ -20,6 +20,7 @@ import {
   Home,
   Info,
   Link2,
+  ListPlus,
   Lock,
   MessageSquarePlus,
   MoreHorizontal,
@@ -38,6 +39,7 @@ import type { Page, PresenceUser } from '../../api/types';
 import { useComments, usePage, usePresence } from '../../api/hooks';
 import { useI18n } from '../../i18n';
 import { useAuth } from '../../lib/auth';
+import { useQuickTask } from '../../lib/quicktask';
 import { useToast } from '../../lib/toast';
 import { useDialogs } from '../../lib/dialogs';
 import { usePluginRegistry, type PluginPageContext, type PluginPagePanel } from '../../lib/plugins';
@@ -127,6 +129,7 @@ export function PageView({ pageId: override }: { pageId?: number }) {
   const pageId = override ?? Number(params.pageId);
   const { t } = useI18n();
   const { user, data } = useAuth();
+  const quickTask = useQuickTask();
   const toast = useToast();
   const dialogs = useDialogs();
   const addClip = useAddClip();
@@ -604,6 +607,21 @@ export function PageView({ pageId: override }: { pageId?: number }) {
           >
             {t('clipboard.add')}
           </Button>
+          {quickTask && (
+            <Button
+              size="sm"
+              icon={ListPlus}
+              title={t('quickTask.fromSelectionHint')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                quickTask.open({ text: selectionBtn.text, page: { id: page.id, title: page.title, spaceKey: page.space.key } });
+                window.getSelection()?.removeAllRanges();
+                setSelectionBtn(null);
+              }}
+            >
+              {t('quickTask.fromSelection')}
+            </Button>
+          )}
         </div>
       )}
 

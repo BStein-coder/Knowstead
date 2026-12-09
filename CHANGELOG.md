@@ -9,6 +9,19 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [2.6.0] – 2026-12-09
+
+### Neu
+
+- **Aufgaben schneller erfassen**: **Erstellen → Neue Aufgabe**, die Taste <kbd>T</kbd>, die Befehlspalette und
+  **Neue Aufgabe** in „Meine Aufgaben“ öffnen eine kleine Eingabe. Im Titel lassen sich Angaben gleich mittippen:
+  `Switch im Lager tauschen @tom morgen !hoch 4h` setzt Person, Fälligkeit, Priorität und Aufwand. Darunter zeigt
+  Knowstead jede erkannte Angabe als Marke, die sich mit einem Klick wieder aufheben lässt; ist die Person unklar,
+  bleibt das Anlegen gesperrt, bis sie geklärt ist. Dieselbe Eingabezeile gilt auch beim **+** in der Spalte eines Plans.
+- **Aufgabe aus markiertem Text**: In der Seitenansicht (Auswahlleiste) und im Editor (Leiste über der Markierung)
+  macht **Als Aufgabe** aus dem markierten Text eine Aufgabe – mit Plan, Verantwortlichen, Fälligkeit und auf Wunsch
+  der Verknüpfung zur Seite.
+
 ## [2.5.0] – 2026-12-07
 
 ### Neu
