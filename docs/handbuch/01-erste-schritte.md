@@ -29,7 +29,9 @@ Wo du gerade bist, zeigt die Navigation mit einer **Lichtmarke** am aktiven Eint
 ## Rundgang und Einstiegsliste
 
 Beim ersten Anmelden startet ein kurzer **Rundgang** durch die Oberfläche. Du kannst ihn jederzeit
-überspringen und später über **Hilfe → Rundgang erneut ansehen** wiederholen.
+überspringen und später über **Hilfe → Rundgang erneut ansehen** wiederholen. Beim **ersten neuen
+Dokument** zeigt ein zweiter, kurzer Rundgang im Editor Titel, Textfeld mit `/`-Menü, Werkzeugleiste und
+**Veröffentlichen**. Auch er lässt sich mit `Esc` überspringen und kommt danach nicht wieder.
 
 Auf der Startseite steht außerdem die Liste **Erste Schritte** mit kleinen Aufgaben (Profil,
 Bereich, erste Seite, Editor, Suche, Handbuch). Sie verschwindet, sobald alles erledigt ist – oder

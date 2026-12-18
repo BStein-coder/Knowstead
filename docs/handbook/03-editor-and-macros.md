@@ -27,6 +27,18 @@ While editing, the page lies in the centre like a **sheet of paper** so you can 
 - **Tags** directly below the title: type, `Enter` – they are saved when publishing.
 - **Footer**: change note and the choice whether watchers are notified.
 
+## Tables
+
+**Inserting**: the table icon in the toolbar opens a grid. Move the mouse (or the arrow keys) over as many squares as the table should have columns and rows – up to 8 × 8 – and click (or press `Enter`). Below the grid you can switch the **header row** off. `/tab` in the text, by contrast, inserts a 3 × 3 table right away.
+
+**Adding rows and columns** – three ways, use whichever suits the moment:
+
+- **The "+" buttons on the edge**: when you move over a cell, a **+** for a new column appears above the cell's right edge, and a **+** for a new row to the left of the table at the height of the cell's lower edge. In the first row and column there is one for "before" as well. This way you insert exactly where you need it – also at the end of the table. With the keyboard or on a tablet, the buttons appear at the cell that holds the cursor.
+- **`Tab` in the last cell** creates a new row and jumps into it – ideal when filling in. `Shift` + `Tab` goes back one cell.
+- **The table menu**: when the cursor is inside a table, the table icon turns into the **Edit table** menu: row above/below, column left/right, toggle header row or column, merge and split cells, and delete a row, a column or the whole table.
+
+**Column width**: drag the border between two columns. Select several cells by dragging; **Merge cells** in the table menu turns them into one.
+
 ## Clipboard
 
 The **Knowstead clipboard** collects text snippets you will need again later – across pages and spaces and only visible to you:

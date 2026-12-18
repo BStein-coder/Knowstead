@@ -92,7 +92,7 @@ export async function startInstance({ port = 3898, ui = 'en' } = {}) {
     });
     cookie = (setup.headers.get('set-cookie') ?? '').split(';')[0];
     // Ohne die Einführung, die sich sonst über jede Seite legt; die Sprache der Oberfläche folgt dem Profil
-    await call('PATCH', '/api/v1/me/preferences', { onboarding: { tourDone: true, dismissed: true }, locale: ui });
+    await call('PATCH', '/api/v1/me/preferences', { onboarding: { tourDone: true, editorTourDone: true, dismissed: true }, locale: ui });
 
     const me = (await call('GET', '/api/v1/auth/me')).json.user.id;
     const people = {};

@@ -12,7 +12,7 @@ async function newApi(baseURL: string): Promise<APIRequestContext> {
 
 /** Rundgang und Einstiegsliste nicht automatisch öffnen – sie würden Klicks in den Tests verdecken. */
 async function quietOnboarding(api: APIRequestContext): Promise<void> {
-  await json(await api.patch('/api/v1/me/preferences', { data: { onboarding: { tourDone: true } } }));
+  await json(await api.patch('/api/v1/me/preferences', { data: { onboarding: { tourDone: true, editorTourDone: true } } }));
 }
 
 setup('Testinstanz einrichten: Konten, Bereich, Seiten, Aufgaben', async ({ baseURL }) => {

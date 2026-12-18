@@ -13,6 +13,7 @@ import { usePluginRegistry } from '../lib/plugins';
 import { IconButton, Popover, cx } from '../components/ui';
 import { DocContext } from './context';
 import { buildExtensions } from './extensions';
+import { TableHandles } from './TableTools';
 import { Toolbar, ColorMenu } from './Toolbar';
 import { LinkEditor } from './LinkEditor';
 import type { CollabSession, CollabUser } from './collab/session';
@@ -207,6 +208,7 @@ export function RichEditor({ initialContent, pageId, spaceKey, onChange, onReady
       {toolbarTarget ? toolbarTarget(toolbar) : toolbar}
       <div className={cx('doc editing', className)}>
         <EditorContent editor={editor} />
+        <TableHandles editor={editor} />
       </div>
       <BubbleMenu
         editor={editor}

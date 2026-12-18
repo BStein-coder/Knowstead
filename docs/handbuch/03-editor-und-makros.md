@@ -27,6 +27,18 @@ Beim Bearbeiten liegt die Seite wie ein **Blatt Papier** in der Mitte, damit du 
 - **Stichwörter** direkt unter dem Titel: tippen, `Enter` – sie werden beim Veröffentlichen gespeichert.
 - **Fußzeile**: Änderungsnotiz und die Wahl, ob Beobachter benachrichtigt werden.
 
+## Tabellen
+
+**Einfügen**: Das Tabellen-Symbol in der Werkzeugleiste öffnet ein Raster. Fahre mit der Maus (oder den Pfeiltasten) über so viele Felder, wie die Tabelle Spalten und Zeilen haben soll – bis 8 × 8 –, und klicke (oder drücke `Enter`). Unter dem Raster schaltest du die **Kopfzeile** ab. `/tab` im Text fügt dagegen sofort eine Tabelle mit 3 × 3 Feldern ein.
+
+**Zeilen und Spalten ergänzen** – drei Wege, nimm den, der gerade passt:
+
+- **Die „+“-Knöpfe am Rand**: Fährst du über eine Zelle, erscheint über der rechten Kante der Zelle ein **+** für eine neue Spalte und links neben der Tabelle, auf Höhe der unteren Kante, ein **+** für eine neue Zeile. In der ersten Zeile und Spalte gibt es das auch für davor. So fügst du genau dort ein, wo du es brauchst – auch am Ende der Tabelle. Mit der Tastatur oder auf dem Tablet erscheinen die Knöpfe an der Zelle, in der der Cursor steht.
+- **`Tab` in der letzten Zelle** legt eine neue Zeile an und springt hinein – ideal beim Ausfüllen. `Umschalt` + `Tab` geht eine Zelle zurück.
+- **Das Tabellen-Menü**: Steht der Cursor in einer Tabelle, wird aus dem Tabellen-Symbol das Menü **Tabelle bearbeiten**: Zeile oberhalb/unterhalb, Spalte links/rechts, Kopfzeile oder Kopfspalte umschalten, Zellen verbinden und teilen sowie Zeile, Spalte oder die ganze Tabelle löschen.
+
+**Spaltenbreite**: am Rand zwischen zwei Spalten ziehen. Mehrere Zellen markierst du mit gedrückter Maustaste; **Zellen verbinden** im Tabellen-Menü macht daraus eine.
+
 ## Zwischenablage
 
 Die **Knowstead-Zwischenablage** sammelt Textbausteine, die du später wieder brauchst – über Seiten und Bereiche hinweg und nur für dich sichtbar:

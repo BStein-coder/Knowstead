@@ -9,6 +9,26 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [2.7.0] – 2026-12-18
+
+### Neu
+
+- **Tabellen einfügen und erweitern**: Das Tabellen-Symbol im Editor öffnet ein **Größenraster** (bis 8 × 8, mit oder
+  ohne Kopfzeile, auch mit den Pfeiltasten) statt fest 3 × 3. In einer Tabelle erscheinen beim Überfahren einer Zelle
+  **„+“-Knöpfe am Rand**: Spalte rechts oder links, Zeile darunter oder darüber – genau dort, wo man sie braucht
+  (mit der Tastatur und auf dem Tablet an der Zelle mit dem Cursor). Das Menü des Symbols heißt jetzt **Tabelle
+  bearbeiten**. Im Handbuch beschreibt ein neuer Abschnitt „Tabellen“ alle Wege inklusive <kbd>Tab</kbd> in der letzten Zelle.
+- **Rundgang im Editor**: Beim ersten neuen Dokument zeigt ein kurzer Rundgang Titel, Textfeld mit dem
+  <kbd>/</kbd>-Menü, Werkzeugleiste und **Veröffentlichen**. Er lässt sich mit <kbd>Esc</kbd> überspringen und kommt
+  danach nicht wieder; „Rundgang erneut ansehen“ holt ihn zurück. Wer ihn bis zum Ende sieht, hat „Editor ausprobieren“
+  der Einstiegsliste erledigt.
+
+### Behoben
+
+- <kbd>Esc</kbd> im Rundgang schloss im Editor zugleich die Seite. Der Rundgang des Editors wird jetzt allein beendet; die
+  Rundgänge reagieren außerdem nicht mehr auf Pfeiltasten und <kbd>Enter</kbd> in Eingabefeldern, und der Fokus kehrt
+  nach dem Schließen zurück.
+
 ## [2.6.0] – 2026-12-09
 
 ### Neu

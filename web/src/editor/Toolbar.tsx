@@ -37,6 +37,7 @@ import { AiEditorMenu } from '../lib/ai';
 import { ClipboardPanel, useAddClip } from '../components/Clipboard';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { LinkEditor } from './LinkEditor';
+import { TableSizePicker } from './TableTools';
 import { slashItems } from './suggestions';
 
 export const TEXT_COLORS = ['#111827', '#6b7280', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#2563eb', '#7c3aed', '#db2777'];
@@ -107,6 +108,8 @@ export function Toolbar({ editor, onUploadImage, onUploadFile, pageId }: Toolbar
   const [colorOpen, setColorOpen] = useState(false);
   const [linkAnchor, setLinkAnchor] = useState<HTMLElement | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [tableAnchor, setTableAnchor] = useState<HTMLElement | null>(null);
+  const [tableOpen, setTableOpen] = useState(false);
 
   const s = useEditorState({
     editor,
@@ -229,9 +232,14 @@ export function Toolbar({ editor, onUploadImage, onUploadFile, pageId }: Toolbar
       <IconButton icon={Code2} label={t('editor.codeBlock')} active={s.codeBlock} onClick={() => editor.chain().focus().toggleCodeBlock().run()} />
       <IconButton icon={Minus} label={t('editor.hr')} onClick={() => editor.chain().focus().setHorizontalRule().run()} />
       {s.table ? (
-        <Menu placement="bottom-start" trigger={(p) => <IconButton {...p} ref={p.ref as never} icon={Table} label={t('editor.table')} active />} items={tableItems} />
+        <Menu placement="bottom-start" trigger={(p) => <IconButton {...p} ref={p.ref as never} icon={Table} label={t('editor.tableEdit')} active />} items={tableItems} />
       ) : (
-        <IconButton icon={Table} label={t('editor.table')} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} />
+        <>
+          <IconButton ref={setTableAnchor} icon={Table} label={t('editor.tableInsert')} onClick={() => setTableOpen(true)} />
+          <Popover anchor={tableAnchor} open={tableOpen} onClose={() => setTableOpen(false)}>
+            {tableOpen && <TableSizePicker editor={editor} onClose={() => setTableOpen(false)} />}
+          </Popover>
+        </>
       )}
       <IconButton icon={ImageIcon} label={t('editor.image')} onClick={onUploadImage} />
       <IconButton icon={Paperclip} label={t('editor.file')} onClick={onUploadFile} />

@@ -397,6 +397,105 @@
   max-width: 560px;
 }
 
+/* Größenwahl für neue Tabellen */
+.table-picker {
+  padding: 0.65rem 0.7rem 0.6rem;
+  min-width: 14.5rem;
+}
+
+.table-picker-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.table-picker-grid {
+  display: grid;
+  gap: 3px;
+}
+
+.table-picker-cell {
+  appearance: none;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 22px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.table-picker-cell.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.table-picker-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.table-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+}
+
+.table-picker-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* „+“ am Tabellenrand: neue Zeile oder Spalte genau dort einfügen */
+.doc.editing {
+  position: relative;
+}
+
+.table-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.table-handle {
+  appearance: none;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.table-handle:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+@media (pointer: coarse) {
+  .table-handle {
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+  }
+}
+
 /* ------------------------------ Markdown-/Code-Editor ------------------------------ */
 
 .split-editor {

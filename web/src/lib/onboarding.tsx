@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { BookOpen, Check, FolderPlus, PenLine, Search, Sparkles, UserCog, Wand2, X } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -12,6 +12,8 @@ export interface OnboardingState {
   dismissed?: boolean;
   /** Rundgang abgeschlossen oder übersprungen. */
   tourDone?: boolean;
+  /** Rundgang im Editor (beim ersten neuen Dokument) abgeschlossen oder übersprungen. */
+  editorTourDone?: boolean;
 }
 
 const TASK_IDS = ['profile', 'space', 'page', 'editor', 'search', 'handbook'] as const;
@@ -52,7 +54,9 @@ export function useOnboarding() {
     complete,
     dismiss: () => patch({ dismissed: true }),
     finishTour: () => patch({ tourDone: true }),
-    resetTour: () => patch({ tourDone: false, dismissed: false }),
+    resetTour: () => patch({ tourDone: false, dismissed: false, editorTourDone: false }),
+    /** Editor-Rundgang beenden; wurde er bis zum Ende gesehen, gilt „Editor ausprobieren“ als erledigt. */
+    finishEditorTour: (completed: boolean) => patch({ editorTourDone: true, ...(completed && !done.has('editor') ? { done: [...done, 'editor'] } : {}) }),
     allDone: TASK_IDS.every((id) => done.has(id)),
     tasks: TASK_IDS,
   };
@@ -137,23 +141,42 @@ interface TourStep {
 
 /**
  * Geführter Rundgang: hebt nacheinander Bereiche der Oberfläche hervor.
- * Startet einmalig nach der ersten Anmeldung und über „Rundgang erneut ansehen“.
+ * `app` startet einmalig nach der ersten Anmeldung und über „Rundgang erneut ansehen“,
+ * `editor` beim ersten neuen Dokument. `onClose(true)` heißt: bis zum letzten Schritt gesehen.
  */
-export function OnboardingTour({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function OnboardingTour({ open, onClose, scope = 'app' }: { open: boolean; onClose: (completed?: boolean) => void; scope?: 'app' | 'editor' }) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const primary = useRef<HTMLButtonElement>(null);
 
   const steps = useMemo<TourStep[]>(
-    () => [
-      { selector: '.sidebar', text: t('onboarding.tour.sidebar') },
-      { selector: '[data-tour="create"]', text: t('onboarding.tour.create') },
-      { selector: '.topbar-search', text: t('onboarding.tour.search') },
-      { selector: '[data-tour="reviews"]', text: t('onboarding.tour.review') },
-      { selector: '[data-tour="user"]', text: t('onboarding.tour.profile') },
-    ],
-    [t],
+    () =>
+      scope === 'editor'
+        ? [
+            { selector: '.editor-title', text: t('onboarding.editorTour.title') },
+            { selector: '.doc.editing .ProseMirror > :first-child', text: t('onboarding.editorTour.body') },
+            { selector: '.toolbar', text: t('onboarding.editorTour.toolbar') },
+            { selector: '[data-tour="publish"]', text: t('onboarding.editorTour.publish') },
+          ]
+        : [
+            { selector: '.sidebar', text: t('onboarding.tour.sidebar') },
+            { selector: '[data-tour="create"]', text: t('onboarding.tour.create') },
+            { selector: '.topbar-search', text: t('onboarding.tour.search') },
+            { selector: '[data-tour="reviews"]', text: t('onboarding.tour.review') },
+            { selector: '[data-tour="user"]', text: t('onboarding.tour.profile') },
+          ],
+    [t, scope],
   );
+
+  // Beim Öffnen von vorn beginnen; der Fokus wandert auf „Weiter“ und kehrt beim Schließen zurück
+  useEffect(() => {
+    if (!open) return;
+    setIndex(0);
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    primary.current?.focus();
+    return () => before?.focus?.();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -175,7 +198,11 @@ export function OnboardingTour({ open, onClose }: { open: boolean; onClose: () =
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') return onClose();
+      // In Eingabefeldern gehören Pfeile und Enter nicht dem Rundgang; auf einer Schaltfläche löst Enter sie selbst aus
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.key === 'Enter' && el?.closest('button')) return;
       if (e.key === 'ArrowRight' || e.key === 'Enter') setIndex((i) => Math.min(i + 1, steps.length - 1));
       if (e.key === 'ArrowLeft') setIndex((i) => Math.max(i - 1, 0));
     };
@@ -197,19 +224,19 @@ export function OnboardingTour({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <>
-      <div className="tour-backdrop" onClick={onClose} />
+      <div className="tour-backdrop" onClick={() => onClose()} />
       {rect && (
         <div
           className="tour-spot"
           style={{ top: rect.top - 6, left: rect.left - 6, width: rect.width + 12, height: rect.height + 12 }}
         />
       )}
-      <div className="tour-pop" style={pop} role="dialog" aria-modal="true">
+      <div className="tour-pop" style={pop} role="dialog" aria-modal="true" aria-label={t('onboarding.tourLabel')}>
         <div className="row gap-sm" style={{ marginBottom: '0.5rem' }}>
           <Sparkles size={16} className="accent" />
           <strong>{t('onboarding.step', { n: index + 1, total: steps.length })}</strong>
           <span className="spacer" />
-          <IconButton icon={X} label={t('onboarding.skip')} onClick={onClose} />
+          <IconButton icon={X} label={t('onboarding.skip')} onClick={() => onClose()} />
         </div>
         <p style={{ margin: '0 0 0.9rem' }}>{step.text}</p>
         <div className="row gap-sm">
@@ -224,8 +251,8 @@ export function OnboardingTour({ open, onClose }: { open: boolean; onClose: () =
               {t('common.back')}
             </Button>
           )}
-          <Button size="sm" variant="primary" onClick={() => (last ? onClose() : setIndex(index + 1))}>
-            {last ? t('onboarding.finish') : t('common.next')}
+          <Button ref={primary} size="sm" variant="primary" onClick={() => (last ? onClose(true) : setIndex(index + 1))}>
+            {last ? t(scope === 'editor' ? 'onboarding.editorFinish' : 'onboarding.finish') : t('common.next')}
           </Button>
         </div>
       </div>

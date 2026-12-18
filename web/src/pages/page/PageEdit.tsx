@@ -13,6 +13,7 @@ import { useToast } from '../../lib/toast';
 import { useDialogs } from '../../lib/dialogs';
 import { Alert, AvatarStack, Button, Checkbox, EmptyState, IconButton, Input, Loading, Menu, Modal, Select, cx } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { OnboardingTour, useOnboarding } from '../../lib/onboarding';
 import { CollabSession, type CollabControl, type CollabStatus, type CollabUser } from '../../editor/collab/session';
 import { EmojiPicker, TagInput } from '../../components/Pickers';
 import { RichEditor } from '../../editor/RichEditor';
@@ -142,6 +143,20 @@ function EditorScreen({ page, serverDraft, collab }: { page: Page; serverDraft: 
   const [editorKey, setEditorKey] = useState(0);
   const [toolbarEl, setToolbarEl] = useState<HTMLDivElement | null>(null);
   const [showPreview, setShowPreview] = useState(true);
+
+  // Kurzer Rundgang beim ersten neuen Dokument (einmal je Konto, bis er gesehen oder übersprungen wurde)
+  const onboarding = useOnboarding();
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourShown = useRef(false);
+  const tourPending = isNew && contentType === 'richtext' && !!user && !!toolbarEl && onboarding.state.editorTourDone !== true;
+  useEffect(() => {
+    if (!tourPending || tourShown.current) return;
+    const timer = window.setTimeout(() => {
+      tourShown.current = true;
+      setTourOpen(true);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [tourPending]);
   const [words, setWords] = useState(0);
   const [outline, setOutline] = useState<{ level: number; text: string; pos: number }[]>([]);
   const [showOutline, setShowOutline] = useState(() => {
@@ -437,7 +452,7 @@ function EditorScreen({ page, serverDraft, collab }: { page: Page; serverDraft: 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void publish();
-      } else if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('.modal-backdrop, .popover, .suggestion-list, .drawio-editor, .whiteboard-editor')) {
+      } else if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('.modal-backdrop, .popover, .suggestion-list, .drawio-editor, .whiteboard-editor, .tour-pop')) {
         close();
       }
     };
@@ -575,7 +590,7 @@ function EditorScreen({ page, serverDraft, collab }: { page: Page; serverDraft: 
           <Button size="sm" icon={X} onClick={close}>
             {t('editor.close')}
           </Button>
-          <Button size="sm" variant="primary" loading={publishing} onClick={() => void publish()}>
+          <Button size="sm" variant="primary" loading={publishing} onClick={() => void publish()} data-tour="publish">
             {isNew ? t('editor.publish') : t('editor.update')}
           </Button>
         </div>
@@ -757,6 +772,15 @@ function EditorScreen({ page, serverDraft, collab }: { page: Page; serverDraft: 
           {isNew ? t('editor.publish') : t('editor.update')}
         </Button>
       </div>
+
+      <OnboardingTour
+        scope="editor"
+        open={tourOpen}
+        onClose={(completed) => {
+          setTourOpen(false);
+          onboarding.finishEditorTour(!!completed);
+        }}
+      />
 
       <Modal
         open={restorePrompt}
