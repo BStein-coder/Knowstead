@@ -28,7 +28,7 @@ The navigation shows where you are with a **light marker** on the active entry. 
 
 When you sign in for the first time, a short **tour** of the user interface starts. You can skip it at any time and repeat it later via **Help → Take the tour again**. When you create your **first new document**, a second, short tour in the editor points out the title, the text area with its `/` menu, the toolbar and **Publish**. It can be skipped with `Esc` as well and does not come back afterwards.
 
-The home page also shows the **Getting started** list with small tasks (profile, space, first page, editor, search, handbook). It disappears once everything is done – or immediately via the cross.
+The home page also shows the **Getting started** list with small tasks (profile, space, first page, editor, search, handbook). **Mark done** next to a task ticks it off. The list disappears once everything is done – or immediately via the cross.
 
 ## Creating your first page
 

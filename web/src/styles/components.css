@@ -96,6 +96,34 @@
   width: 28px;
 }
 
+/* Fingerbedienung: Symbol-Schaltflächen behalten ihre Größe, die tippbare Fläche wächst unsichtbar auf mindestens
+   44 px (kleine: 40 px). Dicht gesetzte Leisten sind ausgenommen – dort würde sie Nachbarn und Zeilen überlagern. */
+@media (pointer: coarse) {
+  :where(.icon-btn, .btn-icon-only) {
+    position: relative;
+  }
+
+  .icon-btn::after,
+  .btn-icon-only::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  .btn-sm.btn-icon-only::after {
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+  }
+
+  :where(.toolbar, .bubble-menu, .macro-toolbar, .lightbox-bar, .tree-actions, .sidebar-heading, .clip-actions) .icon-btn::after {
+    content: none;
+  }
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;

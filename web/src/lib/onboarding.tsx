@@ -120,8 +120,8 @@ export function OnboardingChecklist() {
                 <span className="small muted">{t(`onboarding.tasks.${id}Hint`)}</span>
               </button>
               {!isDone && (
-                <Button size="sm" variant="ghost" onClick={() => complete(id)}>
-                  {t('common.done')}
+                <Button size="sm" variant="ghost" onClick={() => complete(id)} aria-label={`${t('onboarding.markDone')}: ${t(`onboarding.tasks.${id}`)}`}>
+                  {t('onboarding.markDone')}
                 </Button>
               )}
             </li>

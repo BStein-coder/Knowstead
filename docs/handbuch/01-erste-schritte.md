@@ -34,7 +34,7 @@ Dokument** zeigt ein zweiter, kurzer Rundgang im Editor Titel, Textfeld mit `/`-
 **Veröffentlichen**. Auch er lässt sich mit `Esc` überspringen und kommt danach nicht wieder.
 
 Auf der Startseite steht außerdem die Liste **Erste Schritte** mit kleinen Aufgaben (Profil,
-Bereich, erste Seite, Editor, Suche, Handbuch). Sie verschwindet, sobald alles erledigt ist – oder
+Bereich, erste Seite, Editor, Suche, Handbuch). Mit **Abhaken** neben einer Aufgabe markierst du sie als erledigt. Die Liste verschwindet, sobald alles erledigt ist – oder
 sofort über das Kreuz.
 
 ## Die erste Seite erstellen

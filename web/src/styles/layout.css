@@ -116,8 +116,9 @@
 
 .notif-dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  /* An der Ecke der Glocke, nicht darauf: Sonst verdeckt der Zähler das Symbol */
+  top: -4px;
+  right: -4px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;

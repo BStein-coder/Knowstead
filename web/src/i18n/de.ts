@@ -97,6 +97,7 @@ const de = {
     newSpace: 'Neuer Bereich',
     today: 'Tagesnotiz',
     notifications: 'Benachrichtigungen',
+    notificationsUnread: 'Benachrichtigungen, {n} ungelesen',
     profile: 'Profil & Einstellungen',
     personalSpace: 'Persönlicher Bereich',
     admin: 'Administration',
@@ -943,6 +944,7 @@ const de = {
     checklist: 'Erste Schritte',
     checklistHint: 'Kleine Aufgaben für den Einstieg – verschwindet, sobald alles erledigt ist.',
     hide: 'Nicht mehr anzeigen',
+    markDone: 'Abhaken',
     tourAgain: 'Rundgang erneut ansehen',
     tasks: {
       profile: 'Profil vervollständigen',

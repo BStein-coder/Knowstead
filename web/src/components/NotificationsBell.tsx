@@ -18,8 +18,19 @@ export function NotificationsBell() {
   return (
     <>
       <span className="notif-button">
-        <IconButton ref={setAnchor} icon={Bell} label={t('app.notifications')} onClick={() => setOpen((o) => !o)} active={open} />
-        {unread > 0 && <span className="notif-dot">{unread > 99 ? '99+' : unread}</span>}
+        <IconButton
+          ref={setAnchor}
+          icon={Bell}
+          label={unread > 0 ? t('app.notificationsUnread', { n: unread }) : t('app.notifications')}
+          onClick={() => setOpen((o) => !o)}
+          active={open}
+        />
+        {/* Die Zahl steht schon in der Beschriftung der Schaltfläche – Vorlesegeräte sollen sie nicht doppelt nennen */}
+        {unread > 0 && (
+          <span className="notif-dot" aria-hidden="true">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
       </span>
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} placement="bottom-end">
         {open && <NotificationPanel onClose={() => setOpen(false)} />}

@@ -9,6 +9,23 @@ Die Versionshinweise sind auch in der Oberfläche unter **Administration → Üb
 > **Bis Version 1.9.0 hieß das Programm „Doku“.** Die Abschnitte bis dahin stehen so da, wie sie
 > geschrieben wurden – mit dem damaligen Namen, den damaligen Dateinamen und Befehlen.
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- **Erste Schritte**: Der Knopf neben einer offenen Aufgabe heißt jetzt **Abhaken** statt „Fertig“ (englisch „Mark done“) –
+  er liest sich nicht mehr wie ein Status. Vorlesegeräte nennen zusätzlich die Aufgabe („Abhaken: Profil vervollständigen“).
+- **Bedienung mit dem Finger**: Auf Touch-Geräten wächst die tippbare Fläche von Symbol-Schaltflächen unsichtbar auf mindestens
+  44 px (kleine: 40 px), ohne dass sich das Layout ändert. Dicht gesetzte Leisten (Editor, Makros, Blasenmenü,
+  Bildbetrachter, Seitenbaum, Merkzettel) sind ausgenommen.
+- **Glocke**: Ihre Beschriftung nennt jetzt die Zahl ungelesener Benachrichtigungen („Benachrichtigungen, 11 ungelesen“) –
+  bisher stand die Zahl nur im roten Zähler, den Vorlesegeräte nicht der Schaltfläche zuordnen konnten.
+
+### Behoben
+
+- Der rote **Zähler an der Glocke** lag auf dem Symbol und verdeckte es, besonders auf dem Smartphone. Er hängt jetzt an der
+  Ecke der Glocke.
+
 ## [2.7.0] – 2026-12-18
 
 ### Neu

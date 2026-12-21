@@ -99,6 +99,7 @@ const en: Dictionary = {
     newSpace: 'New space',
     today: 'Daily note',
     notifications: 'Notifications',
+    notificationsUnread: 'Notifications, {n} unread',
     profile: 'Profile & settings',
     personalSpace: 'Personal space',
     admin: 'Administration',
@@ -945,6 +946,7 @@ const en: Dictionary = {
     checklist: 'Getting started',
     checklistHint: 'A few small steps – disappears once everything is done.',
     hide: 'Hide',
+    markDone: 'Mark done',
     tourAgain: 'Show the tour again',
     tasks: {
       profile: 'Complete your profile',
