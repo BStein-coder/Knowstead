@@ -5,7 +5,7 @@
 #  Entwicklungswerkzeuge installiert, und der Server läuft direkt aus dem
 #  TypeScript-Quelltext (Node 24 entfernt die Typen beim Laden).
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 
 # Abhängigkeiten zuerst – bessere Schichtnutzung beim Neubauen
@@ -20,7 +20,7 @@ RUN npm run build
 
 # Laufzeit-Abhängigkeiten des Servers ohne Entwicklungswerkzeuge (Vite, TypeScript, Playwright …) – dasselbe Vorgehen
 # wie scripts/package.mjs. Das Abbild bleibt dadurch klein, und nichts davon läuft im Betrieb.
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json ./server/
@@ -28,7 +28,7 @@ COPY web/package.json ./web/
 RUN npm ci --omit=dev --workspace=server --include-workspace-root --no-audit --no-fund
 
 
-FROM node:24-alpine AS runtime
+FROM node:25-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
